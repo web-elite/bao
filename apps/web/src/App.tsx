@@ -146,6 +146,7 @@ export default function App() {
   }
 
   function deleteConversation(id: string) {
+    if (!window.confirm("این گفتگو و پیام‌های داخل آن حذف شوند؟")) return;
     setConversations((items) => items.filter((item) => item.id !== id));
     if (activeId === id) setActiveId(null);
   }
@@ -244,7 +245,7 @@ export default function App() {
               <div className="welcome-footnote"><Sparkles size={14} /> لازم نیست از قبل بدونی دقیقاً چی می‌خوای بگی.</div>
             </div>
           ) : (
-            <div className="messages-wrap">
+            <div className="messages-wrap" aria-live="polite">
               <div className="conversation-intro">
                 <span className="intro-line" />
                 <span>گفتگو با بائو</span>
