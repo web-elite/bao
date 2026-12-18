@@ -1,13 +1,15 @@
 # BAO Character Bible
 
-**Document status:** v1.0 — foundational design specification  
+**Document status:** v1.1 — canonical character approved  
 **Character:** BAO / بائو  
 **Role:** Primary brand mascot  
 **Visual medium:** Stylized premium 3D character
 
 This document defines the visual identity and production rules for BAO. It is the source of truth for future illustrations, renders, animations, stickers, app assets, and promotional material.
 
-The specifications below combine established character decisions with proposed design constraints. Color values and proportions are starting tokens and should be validated against the first approved model sheet.
+**Canonical visual direction approved by the product owner:** the supplied full-body 3D render showing BAO with a warm ivory dumpling body, a softly pinched multi-fold crown, dark rectangular glasses, subtle eyebrows, closed smiling eyes, a tiny nose, a small sparse moustache / chin stubble, a burgundy textured jacket, a dark inner shirt, short rounded legs, and a warm studio-lit finish. This approved render takes precedence over earlier exploratory descriptions and speculative proportions in this document. Future assets must preserve this exact character identity; only pose, expression, camera, lighting, and scene may vary when requested.
+
+The approved reference image is the visual source of truth. This document records its identity rules; it does not replace the reference image itself.
 
 ---
 
@@ -38,22 +40,23 @@ The character should feel emotionally approachable, never childish to the point 
 
 The following elements define BAO's core identity. They should remain consistent across all official assets.
 
-1. **Rice-dumpling body:** A compact, soft, rounded off-white body with a subtly tapered upper shape.
-2. **Rectangular glasses:** Dark, clearly readable rectangular frames. This is one of the strongest recognition anchors.
-3. **Sparse facial hair:** A small, understated moustache and subtle short stubble. It should be visible at normal viewing size without dominating the face.
-4. **Burgundy jacket:** The signature outer garment and primary clothing identifier.
-5. **Small feet and hands:** Simple rounded forms that preserve the compact mascot silhouette.
-6. **Expressive face:** Eyes and mouth carry most of the emotional range. Keep facial features uncluttered.
+1. **Dumpling silhouette:** A large, continuous warm-ivory body, broad and rounded through the cheeks and lower face, narrowing into a softly pinched crown with multiple folds.
+2. **Rectangular glasses:** Dark, bold, slightly rounded rectangular frames with a prominent bridge. Never substitute circular frames.
+3. **Eyebrows and eyes:** Small dark expressive eyebrows; compact eyes that may close into the signature cheerful crescent shape shown in the approved render.
+4. **Nose and smile:** A tiny understated nose and a small, curved smile.
+5. **Facial hair:** Sparse dark moustache / chin stubble marks below the mouth area. Keep it subtle and grouped, not a full beard.
+6. **Signature outfit:** A rich burgundy textured jacket with a dark inner shirt.
+7. **Limbs:** Short, rounded arms and legs with simple soft hands and feet.
 
 ### Recognition hierarchy
 
 When simplifying the character, preserve details in this order:
 
-1. Overall dumpling silhouette.
-2. Rectangular glasses.
-3. Burgundy jacket.
-4. Subtle moustache / facial hair.
-5. Eye and mouth expression.
+1. Pinched dumpling crown and broad soft silhouette.
+2. Dark rectangular glasses.
+3. Burgundy jacket and dark inner shirt.
+4. Sparse facial hair and small eyebrows.
+5. Tiny nose and gentle smile.
 
 A tiny app icon may simplify the jacket or body details, but should never lose the silhouette and glasses together.
 
@@ -77,7 +80,7 @@ The silhouette should read as a steamed rice dumpling rather than a generic sphe
 
 - Broad and soft through the lower-middle body.
 - Gently narrowing toward the top.
-- A subtle folded or pinched crown may be used as a quiet dumpling reference.
+- The softly pinched crown with multiple rounded folds is mandatory; it is a defining part of the approved silhouette.
 - Avoid sharp corners, hard anatomical musculature, or an exaggerated waist.
 - Keep the outer contour simple enough to recognize at 48 px.
 
@@ -127,7 +130,7 @@ The silhouette should read as a steamed rice dumpling rather than a generic sphe
 
 ## 5. Initial color tokens
 
-These are proposed brand tokens for the character and should be checked against final renders and interface contrast.
+These are approximate documentation tokens only. The approved reference image takes precedence for color matching; sample the final values from the original render before producing a production palette.
 
 | Token | Hex | Use |
 |---|---|---|
@@ -310,14 +313,12 @@ A single failure in a core identity feature should trigger review before publica
 
 ## 13. Production workflow
 
-1. Create a small set of concept explorations.
-2. Select one direction and produce a canonical front / three-quarter render.
-3. Approve the silhouette, glasses, facial hair, jacket, and palette.
-4. Produce the full model sheet.
-5. Build or generate the consistent 3D model.
-6. Create the expression and pose library from that model.
-7. Export platform-specific assets and document their source.
-8. Keep a versioned reference pack for future image and animation generation.
+1. Use the already-approved BAO render as the immutable identity reference.
+2. Produce front, side, back, and three-quarter views matching that reference.
+3. Produce the expression and pose library from the same model.
+4. Build or generate the consistent 3D model.
+5. Export platform-specific assets and document their source.
+6. Keep a versioned reference pack for future image and animation generation.
 
 ### Source-of-truth assets
 
@@ -325,20 +326,19 @@ Once approved, store the canonical reference pack in the repository or a dedicat
 
 ---
 
-## 14. Decisions still requiring visual approval
+## 14. Canonical approval and remaining production work
 
-The following are intentionally not treated as finalized until reviewed against actual renders:
+**The character direction is approved. Do not reopen concept exploration or redesign the mascot by default.** The supplied render is the canonical identity reference for BAO v1.0.
 
-- Exact body proportions and top-fold silhouette.
-- Final glasses frame thickness and corner radius.
-- Exact moustache shape and stubble density.
-- Jacket cut, lapel design, and inner-layer color.
-- Final color calibration under neutral lighting.
-- Whether the canonical render includes visible eyebrows.
-- Final 3D material roughness and subsurface scattering.
-- Whether the character should have visible fingers or simplified mitten-like hands.
+Remaining work is production refinement, not identity discovery:
 
-These should be resolved through a small, controlled concept round rather than adding more detail to the written specification.
+- Produce front, side, back, and three-quarter views that match the approved render.
+- Build the expression and pose sheets from the same model.
+- Sample exact colors and material values from the approved reference.
+- Create a reusable 3D model or a tightly controlled reference pack for image generation.
+- Verify that all exported sizes preserve the crown, glasses, jacket, and facial hair.
+
+Any proposed change to these identity-defining features requires explicit product-owner approval.
 
 ---
 
