@@ -7,11 +7,11 @@ on:
       - "apps/api/**"
       - "Cargo.toml"
       - ".github/workflows/web.yml"
-      - "apps/api/**"
-      - "Cargo.toml"
   pull_request:
     paths:
       - "apps/web/**"
+      - "apps/api/**"
+      - "Cargo.toml"
       - ".github/workflows/web.yml"
   workflow_dispatch:
 
