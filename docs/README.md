@@ -9,7 +9,12 @@ Welcome to the product and engineering documentation for **BAO**, an adaptive AI
 - [Product requirements (PRD)](product/prd.md)
 - [Brand and character guide](brand/identity.md)
 - [Character Bible](brand/character-bible.md)
-- [Roadmap](product/roadmap.md)
+- [Product roadmap](product/roadmap.md)
+
+## Brand and character production
+- [Brand asset library](brand/assets/README.md)
+- [Sticker Pack v1.0](brand/sticker-pack.md)
+- [Animation States v1.0](brand/animation-states.md)
 
 ## AI behavior and experience
 - [AI personality specification](ai/personality.md)
@@ -23,7 +28,7 @@ Welcome to the product and engineering documentation for **BAO**, an adaptive AI
 - [Architecture decision records](decisions/README.md)
 
 ## Project status
-BAO is currently in product definition and early architecture. These documents describe intended behavior and proposed technical direction; they do not imply that application features have already been implemented.
+BAO is currently in product definition and early architecture. Brand specifications and concept assets are being produced alongside product planning. These documents do not imply that application features or a rigged 3D model have already been implemented.
 
 ## Documentation principles
 - Keep product promises separate from implemented capabilities.
