@@ -8,24 +8,28 @@ This roadmap is directional. Priorities should be revisited through user researc
 - [x] Draft product requirements and technical direction.
 - [x] Define initial character design direction.
 - [x] Establish initial safety and privacy principles.
-- [x] Draft BAO Character Bible v1.0.
 - [x] Approve canonical BAO character render and visual identity.
-- [x] Generate first 12-expression sticker pack concept.
-- [x] Define animation states and motion principles.
-- [x] Generate first app icon and profile avatar export families.
+- [x] Define initial brand assets and character motion states.
+- [x] Define UX architecture for the responsive web MVP.
+- [x] Establish initial UI design tokens and component rules.
+- [x] Document the frontend foundation and API boundary proposal.
+- [x] Record web-first client decision.
 - [ ] Validate target audience and primary use cases.
 - [ ] Produce a production-ready, consistent 3D model and full turnaround.
 - [ ] Complete binary asset ingestion into the Git repository.
 
-## Phase 1 — Conversational MVP
-- [ ] Authentication and user settings.
-- [ ] Text chat with streaming responses.
-- [ ] Provider-independent model gateway.
-- [ ] Conversation orchestration.
-- [ ] Adaptive tone and interaction strategy.
-- [ ] Basic safety controls.
-- [ ] User feedback and evaluation harness.
-- [ ] Usage and cost observability.
+## Phase 1 — Conversational web MVP
+- [ ] Create React + TypeScript + Vite application shell.
+- [ ] Implement RTL design tokens, typography, and responsive navigation.
+- [ ] Build conversation empty, loading, streaming, error, and retry states.
+- [ ] Build conversation history and settings screens.
+- [ ] Define and validate backend API and SSE contracts.
+- [ ] Implement authentication and user settings.
+- [ ] Implement provider-independent model gateway.
+- [ ] Implement conversation orchestration and adaptive response behavior.
+- [ ] Implement safety controls and evaluation harness.
+- [ ] Add usage, latency, quality, and cost observability.
+- [ ] Complete accessibility, privacy, and security review.
 
 ## Phase 2 — Context and memory
 - [ ] Conversation summaries.
