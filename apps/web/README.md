@@ -25,7 +25,7 @@ npm run preview
 
 This is an interactive UI prototype using local in-memory demo data. It does **not** connect to authentication, a database, Laravel, or an LLM provider. Messages are not sent to a server and disappear on refresh.
 
-The prototype currently demonstrates:
+The small SVG character mark in this prototype is a temporary interface placeholder, not a replacement for the approved 3D BAO character reference.\n\nThe prototype currently demonstrates:
 - Responsive conversation layout
 - New conversation and local conversation history
 - Example prompt selection
