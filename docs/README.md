@@ -14,6 +14,7 @@ Welcome to the product and engineering documentation for **BAO**, an adaptive AI
 ## Brand and character production
 - [Brand asset library](brand/assets/README.md)
 - [Sticker Pack v1.0](brand/sticker-pack.md)
+- [App Icon and Avatar](brand/app-assets.md)
 - [Animation States v1.0](brand/animation-states.md)
 
 ## AI behavior and experience
