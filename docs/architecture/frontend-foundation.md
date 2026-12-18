@@ -1,7 +1,13 @@
 # BAO Frontend Foundation Plan
 
-**Status:** Proposed implementation plan  
+**Status:** Initial UI prototype implemented; production implementation plan  
 **Scope:** Responsive conversational web MVP
+
+## Prototype status
+
+An interactive React + TypeScript + Vite prototype now exists in `apps/web`. It includes a Persian RTL responsive shell, local conversation list, starter prompts, message composer, local demo replies, and a settings preview. It deliberately does not connect to a backend, persist messages, or call an AI model. The production implementation must replace mock behavior with the API contract in [api-contract.md](api-contract.md).
+
+A GitHub Actions workflow builds the app on changes to `apps/web/**`. The current build is verified successful.
 
 ## 1. Recommended stack
 
