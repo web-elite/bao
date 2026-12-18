@@ -23,6 +23,7 @@ Welcome to the product and engineering documentation for **BAO**, an adaptive AI
 - [AI personality specification](ai/personality.md)
 - [Conversation and problem-solving framework](ai/conversation-design.md)
 - [AI system architecture](architecture/ai-architecture.md)
+- [API contract](architecture/api-contract.md)
 - [Frontend foundation plan](architecture/frontend-foundation.md)
 - [Memory and personalization](architecture/memory-and-privacy.md)
 - [Safety and trust](trust/safety.md)
