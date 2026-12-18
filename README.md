@@ -65,9 +65,11 @@ BAO is not a medical, legal, or financial professional. High-stakes situations r
 
 ## Product documentation
 
-The repository is currently focused on product definition, brand production, and early architecture.
+The repository now includes an interactive Persian RTL frontend prototype in `apps/web`, alongside product definition, brand production, and early architecture. The prototype uses local demo responses only and is not connected to a backend or AI provider.
 
 Start here: **[Documentation index](docs/README.md)**
+
+Run the UI prototype from `apps/web` with `npm install && npm run dev`. See [apps/web README](apps/web/README.md) for details.
 
 | Area | Documents |
 |---|---|
