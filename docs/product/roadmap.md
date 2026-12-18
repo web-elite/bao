@@ -19,9 +19,11 @@ This roadmap is directional. Priorities should be revisited through user researc
 - [ ] Complete binary asset ingestion into the Git repository.
 
 ## Phase 1 — Conversational web MVP
-- [ ] Create React + TypeScript + Vite application shell.
-- [ ] Implement RTL design tokens, typography, and responsive navigation.
-- [ ] Build conversation empty, loading, streaming, error, and retry states.
+- [x] Scaffold React + TypeScript + Vite application shell.
+- [x] Implement initial RTL design tokens, typography, and responsive navigation.
+- [x] Build local-demo conversation empty and basic message states.
+- [x] Add automated production-build CI for the web app.
+- [ ] Implement production streaming, error, and retry states against the API contract.
 - [ ] Build conversation history and settings screens.
 - [ ] Define and validate backend API and SSE contracts.
 - [ ] Implement authentication and user settings.
