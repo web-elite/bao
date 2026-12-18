@@ -8,6 +8,7 @@ Welcome to the product and engineering documentation for **BAO**, an adaptive AI
 - [Product vision](product/vision.md)
 - [Product requirements (PRD)](product/prd.md)
 - [Brand and character guide](brand/identity.md)
+- [Character Bible](brand/character-bible.md)
 - [Roadmap](product/roadmap.md)
 
 ## AI behavior and experience
