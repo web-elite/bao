@@ -39,6 +39,8 @@ BAO is a friendly, expressive 3D rice-dumpling-inspired character with glasses a
 
 The character's playful appearance must never make serious situations feel trivial.
 
+Read the [BAO Character Bible](docs/brand/character-bible.md) for its canonical appearance, materials, expressions, poses, animation rules, and visual consistency checklist.
+
 ## What BAO aims to help with
 
 - Relationships, family, and communication
@@ -59,7 +61,7 @@ Start here: **[Documentation index](docs/README.md)**
 | Area | Documents |
 |---|---|
 | Product | [Vision](docs/product/vision.md) · [PRD](docs/product/prd.md) · [Roadmap](docs/product/roadmap.md) |
-| Brand | [Brand and character identity](docs/brand/identity.md) |
+| Brand | [Brand identity](docs/brand/identity.md) · [Character Bible](docs/brand/character-bible.md) |
 | AI | [Personality](docs/ai/personality.md) · [Conversation design](docs/ai/conversation-design.md) |
 | Architecture | [AI architecture](docs/architecture/ai-architecture.md) · [Memory and privacy](docs/architecture/memory-and-privacy.md) |
 | Trust | [Safety principles](docs/trust/safety.md) |
