@@ -1,7 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
-
 :root {
-  font-family: "Vazirmatn", "IRANYekanX", Tahoma, sans-serif;
+  font-family: "IRANYekanX", "Vazirmatn", Tahoma, sans-serif;
   color: #34312f;
   background: #f8f5ef;
   font-synthesis: none;
