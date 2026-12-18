@@ -32,7 +32,7 @@ Welcome to the product and engineering documentation for **BAO**, an adaptive AI
 - [Architecture decision records](decisions/README.md)
 
 ## Project status
-BAO is in product definition and early architecture. The UX architecture, initial design tokens, and frontend plan are documented. These documents describe intended behavior and proposed implementation, not features already running in production.
+BAO has an interactive React frontend prototype under `apps/web`. It demonstrates the responsive Persian RTL chat experience using local mock data. It is not connected to authentication, persistent storage, a backend API, or an AI model. The UX architecture, design tokens, and frontend plan remain the source of truth for production implementation.
 
 ## Documentation principles
 - Keep product promises separate from implemented capabilities.
