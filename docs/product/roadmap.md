@@ -9,8 +9,11 @@ This roadmap is directional. Priorities should be revisited through user researc
 - [x] Define initial character design direction.
 - [x] Establish initial safety and privacy principles.
 - [x] Draft BAO Character Bible v1.0.
+- [x] Approve canonical BAO character render and visual identity.
+- [x] Generate first 12-expression sticker pack concept.
+- [x] Define animation states and motion principles.
 - [ ] Validate target audience and primary use cases.
-- [ ] Approve canonical 3D model and character reference sheet.
+- [ ] Produce a production-ready, consistent 3D model and full turnaround.
 
 ## Phase 1 — Conversational MVP
 - [ ] Authentication and user settings.
@@ -39,7 +42,7 @@ This roadmap is directional. Priorities should be revisited through user researc
 ## Phase 4 — Rich interaction
 - [ ] Voice interaction.
 - [ ] Image understanding.
-- [ ] Character expressions and animation.
+- [ ] Character expressions and animation implementation.
 - [ ] Additional languages and accessibility improvements.
 
 ## Release gates
