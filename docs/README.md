@@ -25,6 +25,7 @@ Welcome to the product and engineering documentation for **BAO**, an adaptive AI
 - [AI system architecture](architecture/ai-architecture.md)
 - [Rust backend architecture](architecture/rust-backend.md)
 - [API contract](architecture/api-contract.md)
+- [Tauri cross-platform client](architecture/tauri-client.md)
 - [Frontend foundation plan](architecture/frontend-foundation.md)
 - [Memory and personalization](architecture/memory-and-privacy.md)
 - [Safety and trust](trust/safety.md)
@@ -32,9 +33,10 @@ Welcome to the product and engineering documentation for **BAO**, an adaptive AI
 ## Quality and decisions
 - [Scenario library and evaluation](quality/evaluation.md)
 - [Architecture decision records](decisions/README.md)
+- [ADR-0005: Tauri 2 cross-platform client](decisions/0005-tauri-cross-platform-client.md)
 
 ## Project status
-BAO has an interactive React frontend prototype under `apps/web`. It demonstrates the responsive Persian RTL chat experience using local mock data. It is not connected to authentication, persistent storage, a backend API, or an AI model. The UX architecture, design tokens, and frontend plan remain the source of truth for production implementation.
+BAO has an interactive React frontend prototype under `apps/web` and an initial Rust/Axum provider gateway under `apps/api`, configured for Dariche AI. The frontend still uses local mock responses and is not connected to the API. The product-level conversation API, authentication, persistence, and Tauri shell remain under development.
 
 ## Documentation principles
 - Keep product promises separate from implemented capabilities.
