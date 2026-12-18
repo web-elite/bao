@@ -35,11 +35,14 @@ Sometimes people need a practical solution. Sometimes they need a different pers
 
 ## The BAO character
 
-BAO is a friendly, expressive 3D rice-dumpling-inspired character with glasses and subtle facial hair. The character is the brand itself: warm, thoughtful, clever, playful when appropriate, and calm when things get difficult.
+BAO is a friendly, expressive 3D rice-dumpling-inspired character with dark rectangular glasses, subtle facial hair, and a burgundy jacket. The approved canonical render is the source of truth for its identity.
+
+- [Character Bible](docs/brand/character-bible.md)
+- [Sticker Pack v1.0](docs/brand/sticker-pack.md)
+- [Animation States v1.0](docs/brand/animation-states.md)
+- [Brand asset library](docs/brand/assets/README.md)
 
 The character's playful appearance must never make serious situations feel trivial.
-
-Read the [BAO Character Bible](docs/brand/character-bible.md) for its canonical appearance, materials, expressions, poses, animation rules, and visual consistency checklist.
 
 ## What BAO aims to help with
 
@@ -54,14 +57,15 @@ BAO is not a medical, legal, or financial professional. High-stakes situations r
 
 ## Product documentation
 
-The repository is currently focused on product definition and early architecture.
+The repository is currently focused on product definition, brand production, and early architecture.
 
 Start here: **[Documentation index](docs/README.md)**
 
 | Area | Documents |
 |---|---|
 | Product | [Vision](docs/product/vision.md) · [PRD](docs/product/prd.md) · [Roadmap](docs/product/roadmap.md) |
-| Brand | [Brand identity](docs/brand/identity.md) · [Character Bible](docs/brand/character-bible.md) |
+| Brand | [Identity](docs/brand/identity.md) · [Character Bible](docs/brand/character-bible.md) · [Asset Library](docs/brand/assets/README.md) |
+| Character production | [Sticker Pack](docs/brand/sticker-pack.md) · [Animation States](docs/brand/animation-states.md) |
 | AI | [Personality](docs/ai/personality.md) · [Conversation design](docs/ai/conversation-design.md) |
 | Architecture | [AI architecture](docs/architecture/ai-architecture.md) · [Memory and privacy](docs/architecture/memory-and-privacy.md) |
 | Trust | [Safety principles](docs/trust/safety.md) |
@@ -80,7 +84,7 @@ Start here: **[Documentation index](docs/README.md)**
 | Mobile client | React Native, subject to product validation |
 | AI integration | Provider-independent orchestration layer |
 
-These are architectural proposals, not claims about an implemented stack. BAO is not yet a production-ready application.
+These are architectural proposals, not claims about an implemented stack. BAO is not yet a production-ready application or a rigged 3D character.
 
 ## Guiding idea
 
