@@ -7,29 +7,32 @@ Welcome to the product and engineering documentation for **BAO**, an adaptive AI
 ## Product
 - [Product vision](product/vision.md)
 - [Product requirements (PRD)](product/prd.md)
-- [Brand and character guide](brand/identity.md)
-- [Character Bible](brand/character-bible.md)
+- [UX architecture](product/ux-architecture.md)
 - [Product roadmap](product/roadmap.md)
 
 ## Brand and character production
+- [Brand identity](brand/identity.md)
+- [Character Bible](brand/character-bible.md)
 - [Brand asset library](brand/assets/README.md)
 - [Sticker Pack v1.0](brand/sticker-pack.md)
 - [App Icon and Avatar](brand/app-assets.md)
 - [Animation States v1.0](brand/animation-states.md)
+- [UI Design System](design-system/README.md)
 
 ## AI behavior and experience
 - [AI personality specification](ai/personality.md)
 - [Conversation and problem-solving framework](ai/conversation-design.md)
 - [AI system architecture](architecture/ai-architecture.md)
+- [Frontend foundation plan](architecture/frontend-foundation.md)
 - [Memory and personalization](architecture/memory-and-privacy.md)
 - [Safety and trust](trust/safety.md)
 
-## Quality
+## Quality and decisions
 - [Scenario library and evaluation](quality/evaluation.md)
 - [Architecture decision records](decisions/README.md)
 
 ## Project status
-BAO is currently in product definition and early architecture. Brand specifications and concept assets are being produced alongside product planning. These documents do not imply that application features or a rigged 3D model have already been implemented.
+BAO is in product definition and early architecture. The UX architecture, initial design tokens, and frontend plan are documented. These documents describe intended behavior and proposed implementation, not features already running in production.
 
 ## Documentation principles
 - Keep product promises separate from implemented capabilities.
