@@ -35,11 +35,22 @@ Sometimes people need a practical solution. Sometimes they need a different pers
 
 ## The BAO character
 
-BAO is a friendly, expressive 3D rice-dumpling-inspired character with glasses and subtle facial hair. The character is the brand itself: warm, thoughtful, clever, playful when appropriate, and calm when things get difficult.
+BAO is a friendly, expressive 3D rice-dumpling-inspired character with dark rectangular glasses, subtle facial hair, and a burgundy jacket. The approved canonical render is the source of truth for its identity.
+
+- [Character Bible](docs/brand/character-bible.md)
+- [Sticker Pack v1.0](docs/brand/sticker-pack.md)
+- [Animation States v1.0](docs/brand/animation-states.md)
+- [Brand asset library](docs/brand/assets/README.md)
 
 The character's playful appearance must never make serious situations feel trivial.
 
-Read the [BAO Character Bible](docs/brand/character-bible.md) for its canonical appearance, materials, expressions, poses, animation rules, and visual consistency checklist.
+## Product experience
+
+The client strategy is a Persian-first React application shared by web and Tauri 2 desktop/mobile builds. Its UX is designed around a calm conversation surface, accessible navigation, user-controlled privacy, and an adaptive assistant that does not force users into predefined modes.
+
+- [UX architecture](docs/product/ux-architecture.md)
+- [UI Design System](docs/design-system/README.md)
+- [Frontend foundation plan](docs/architecture/frontend-foundation.md)
 
 ## What BAO aims to help with
 
@@ -54,33 +65,37 @@ BAO is not a medical, legal, or financial professional. High-stakes situations r
 
 ## Product documentation
 
-The repository is currently focused on product definition and early architecture.
+The repository now includes an interactive Persian RTL frontend prototype in `apps/web`, alongside product definition, brand production, and early architecture. The prototype uses local demo responses only and is not connected to a backend or AI provider.
 
 Start here: **[Documentation index](docs/README.md)**
 
+Run the UI prototype from `apps/web` with `npm install && npm run dev`. See [apps/web README](apps/web/README.md) for details.
+
 | Area | Documents |
 |---|---|
-| Product | [Vision](docs/product/vision.md) · [PRD](docs/product/prd.md) · [Roadmap](docs/product/roadmap.md) |
-| Brand | [Brand identity](docs/brand/identity.md) · [Character Bible](docs/brand/character-bible.md) |
+| Product | [Vision](docs/product/vision.md) · [PRD](docs/product/prd.md) · [UX architecture](docs/product/ux-architecture.md) · [Roadmap](docs/product/roadmap.md) |
+| Brand | [Identity](docs/brand/identity.md) · [Character Bible](docs/brand/character-bible.md) · [Asset Library](docs/brand/assets/README.md) |
+| Character production | [Sticker Pack](docs/brand/sticker-pack.md) · [Animation States](docs/brand/animation-states.md) |
+| Design | [UI Design System](docs/design-system/README.md) |
 | AI | [Personality](docs/ai/personality.md) · [Conversation design](docs/ai/conversation-design.md) |
-| Architecture | [AI architecture](docs/architecture/ai-architecture.md) · [Memory and privacy](docs/architecture/memory-and-privacy.md) |
+| Architecture | [AI architecture](docs/architecture/ai-architecture.md) · [Rust backend](docs/architecture/rust-backend.md) · [API contract](docs/architecture/api-contract.md) · [Tauri client](docs/architecture/tauri-client.md) · [Frontend plan](docs/architecture/frontend-foundation.md) · [Memory and privacy](docs/architecture/memory-and-privacy.md) |
 | Trust | [Safety principles](docs/trust/safety.md) |
 | Quality | [Scenario evaluation](docs/quality/evaluation.md) |
-| Decisions | [Architecture decision records](docs/decisions/README.md) |
+| Decisions | [Architecture decision records](docs/decisions/README.md) · [ADR-0005 Tauri 2](docs/decisions/0005-tauri-cross-platform-client.md) |
 
 ## Proposed technology direction
 
 | Area | Direction |
 |---|---|
-| Backend | Laravel / PHP |
+| Backend | Rust + Axum |
 | Database | PostgreSQL |
 | Semantic retrieval | pgvector, if justified by retrieval needs |
 | Cache and queues | Redis |
-| Web client | React |
-| Mobile client | React Native, subject to product validation |
-| AI integration | Provider-independent orchestration layer |
+| Web client | React + TypeScript + Vite |
+| Desktop / mobile | Tauri 2 using the shared React frontend |
+| AI integration | Rust API → Dariche AI OpenAI-compatible gateway → OmniRoute routing |
 
-These are architectural proposals, not claims about an implemented stack. BAO is not yet a production-ready application.
+The initial Rust/Axum provider gateway is implemented in `apps/api` and configured for `https://api.daricheai.ir/v1`. Model aliases are passed through unchanged; routing belongs to Dariche AI / OmniRoute. The web client remains a local mock prototype and is not yet connected to the API. Tauri 2 is the accepted cross-platform packaging direction, with its shell not scaffolded yet. BAO is not production-ready.
 
 ## Guiding idea
 
