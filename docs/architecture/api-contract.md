@@ -1,214 +1,85 @@
-# BAO API Contract v1.0
+# BAO API Contract v1.1
 
-**Status:** Proposed contract for backend / frontend alignment  
-**Base path:** `/api/v1`  
-**Client:** First-party responsive web application  
-**Streaming transport:** Fetch POST with Server-Sent Events framing
+**Backend:** Rust + Axum (`apps/api`)  
+**Upstream:** Dariche AI / OmniRoute, OpenAI-compatible  
+**Base URL:** `https://api.daricheai.ir/v1`  
+**Status:** Thin gateway scaffold implemented; product conversation API planned.
 
-This document defines an application-level contract. It is not a claim that these endpoints are implemented.
+## Boundaries
 
-## 1. Contract principles
+- Web and Tauri clients call BAO only. They never call Dariche AI directly.
+- Dariche AI credentials exist only in the Rust server environment.
+- OmniRoute owns provider routing, aliases, and fallback configuration.
+- BAO forwards the requested `model` identifier unchanged.
+- BAO's product behavior, memory, safety, and conversation state remain independent of provider choice.
 
-- The API exposes BAO product concepts, never provider-specific model APIs.
-- All resources are scoped to the authenticated user.
-- Conversation content is private by default.
-- Writes that may be retried accept an idempotency key.
-- Responses use ISO-8601 UTC timestamps.
-- Pagination uses opaque cursors.
-- The API returns stable application error codes.
-- Provider credentials and internal prompts never reach the browser.
+## Implemented gateway
 
-## 2. Authentication
+| Method | BAO path | Upstream path |
+|---|---|---|
+| GET | `/v1/models` | `GET /models` |
+| POST | `/v1/chat/completions` | `POST /chat/completions` |
+| GET | `/health` | Local liveness |
 
-For a first-party Laravel web client, prefer a secure same-site session cookie with CSRF protection (for example, Laravel Sanctum's SPA flow). Do not store long-lived bearer tokens in localStorage.
+The configured base URL must end in `/v1`. The backend appends only `/models` or `/chat/completions`.
 
-Authentication endpoints are intentionally left to the authentication design. Every conversation and settings endpoint requires an authenticated user.
+## Environment
 
-## 3. Resource shapes
+```dotenv
+DARICHEAI_BASE_URL=https://api.daricheai.ir/v1
+DARICHEAI_API_KEY=server_side_secret
+PORT=8080
+RUST_LOG=bao_api=info,tower_http=info
+```
 
-### Conversation
+Never commit `.env`, embed provider keys in React/Tauri assets, or return them to clients.
+
+## Chat request
 
 ```json
 {
-  "id": "uuid",
-  "title": "string",
-  "created_at": "2026-12-18T12:00:00Z",
-  "updated_at": "2026-12-18T12:05:00Z",
-  "last_message_at": "2026-12-18T12:05:00Z"
+  "model": "YOUR_OMNIROUTE_MODEL_ALIAS",
+  "stream": true,
+  "messages": [
+    {"role": "system", "content": "You are BAO, an adaptive AI companion."},
+    {"role": "user", "content": "سلام بائو"}
+  ]
 }
 ```
 
-### Message
+The gateway sends an authenticated request to `{DARICHEAI_BASE_URL}/chat/completions`. The model identifier is passed through unchanged. Configure its destination and fallback rules in OmniRoute.
 
-```json
-{
-  "id": "uuid",
-  "conversation_id": "uuid",
-  "role": "user",
-  "content": "string",
-  "created_at": "2026-12-18T12:00:00Z"
-}
-```
+## Client topology
 
-Allowed roles are `user` and `assistant`. Internal tool messages and provider traces are not part of the public conversation API.
+- Browser: React + Vite, configured with the BAO API origin.
+- Desktop/mobile: Tauri 2 wrapping the shared React UI.
+- All clients use the deployed BAO API over HTTPS.
+- The API key is never included in client-side environment variables.
 
-## 4. Endpoints
+## Planned product API (not implemented yet)
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/conversations` | List the current user's conversations |
-| POST | `/conversations` | Create an empty conversation |
-| GET | `/conversations/{id}` | Fetch one conversation |
-| PATCH | `/conversations/{id}` | Rename a conversation |
-| DELETE | `/conversations/{id}` | Delete a conversation and its messages according to retention policy |
-| GET | `/conversations/{id}/messages` | Fetch messages using cursor pagination |
-| POST | `/conversations/{id}/messages` | Create a user message and stream BAO's response |
-| POST | `/messages/{id}/feedback` | Submit optional answer feedback |
-| GET | `/me/settings` | Read user-facing settings |
-| PATCH | `/me/settings` | Update user-facing settings |
+| POST | `/api/v1/conversations` | Create conversation |
+| GET | `/api/v1/conversations` | List user's conversations |
+| GET | `/api/v1/conversations/{id}` | Fetch conversation |
+| DELETE | `/api/v1/conversations/{id}` | Delete conversation |
+| GET | `/api/v1/conversations/{id}/messages` | Paginated history |
+| POST | `/api/v1/conversations/{id}/messages` | Persist message and stream BAO response |
+| GET/PATCH | `/api/v1/me/settings` | Read/update user settings |
 
-### Create conversation
+These require authentication, ownership checks, persistence, idempotency, rate limits, and stable error envelopes.
 
-Request:
+## Production gates
 
-```json
-{ "title": "گفتگوی جدید" }
-```
+The current gateway is an integration scaffold, not a public multi-user API. Before public launch:
+- Add authentication and authorization.
+- Replace permissive CORS with an explicit allowlist.
+- Add request body limits, rate limits, and per-user usage budgets.
+- Add safe timeout, retry, and client-disconnect cancellation behavior.
+- Avoid logging prompts, completions, authorization headers, and API keys.
+- Validate allowed model aliases and request parameters.
+- Add tests for SSE, upstream errors, malformed requests, and timeouts.
+- Restrict direct API access and terminate TLS at the public ingress.
 
-Response: `201 Created` with the Conversation resource.
-
-### Send message and stream response
-
-Request headers:
-
-```http
-Content-Type: application/json
-Accept: text/event-stream
-Idempotency-Key: <unique-client-generated-key>
-X-XSRF-TOKEN: <csrf-token-when-cookie-auth-is-used>
-```
-
-Request body:
-
-```json
-{
-  "content": "متن پیام کاربر",
-  "client_message_id": "uuid"
-}
-```
-
-The endpoint persists the user message before starting model generation. The response is a streaming body using SSE framing over the POST request. The browser client consumes it with `fetch()` and a `ReadableStream`, allowing request cancellation through `AbortController`.
-
-## 5. Streaming event contract
-
-Each event has an event name and JSON data payload. Events are ordered within one response stream.
-
-### `message.started`
-
-```json
-{
-  "request_id": "uuid",
-  "user_message": { "id": "uuid", "role": "user", "content": "..." },
-  "assistant_message_id": "uuid"
-}
-```
-
-### `message.delta`
-
-```json
-{
-  "request_id": "uuid",
-  "assistant_message_id": "uuid",
-  "sequence": 1,
-  "delta": "متن جدید"
-}
-```
-
-### `message.completed`
-
-```json
-{
-  "request_id": "uuid",
-  "assistant_message": {
-    "id": "uuid",
-    "conversation_id": "uuid",
-    "role": "assistant",
-    "content": "پاسخ کامل",
-    "created_at": "2026-12-18T12:01:00Z"
-  }
-}
-```
-
-### `message.failed`
-
-```json
-{
-  "request_id": "uuid",
-  "code": "generation_unavailable",
-  "message": "امکان تولید پاسخ در حال حاضر وجود ندارد.",
-  "retryable": true
-}
-```
-
-Do not include raw provider errors, internal prompts, stack traces, or sensitive policy details.
-
-### `usage.updated`
-
-Optional event for product-level usage feedback. Expose only user-safe usage information; never expose hidden reasoning or internal provider traces.
-
-## 6. Error format
-
-Non-streaming errors use a consistent envelope:
-
-```json
-{
-  "error": {
-    "code": "validation_failed",
-    "message": "اطلاعات ارسالی معتبر نیست.",
-    "details": {
-      "content": ["متن پیام الزامی است."]
-    },
-    "request_id": "uuid"
-  }
-}
-```
-
-Suggested stable codes:
-- `unauthenticated`
-- `forbidden`
-- `not_found`
-- `validation_failed`
-- `rate_limited`
-- `idempotency_conflict`
-- `generation_unavailable`
-- `request_timed_out`
-- `temporarily_unavailable`
-
-## 7. Reliability and cancellation
-
-- The client creates one idempotency key per send attempt and reuses it only when retrying the same logical request.
-- A deliberate new user submission must receive a new key.
-- The server must not create duplicate user messages for a retried idempotent request.
-- Client cancellation stops waiting for the stream. Backend cancellation behavior must be explicit and best-effort; do not assume closing the browser always stops provider computation.
-- On disconnect, preserve the user's message and show a recoverable state.
-- A retry must not silently duplicate a completed assistant response.
-- Apply bounded timeouts, rate limits, and per-user usage budgets.
-
-## 8. Privacy and deletion
-
-- Authorize every conversation and message lookup against the authenticated owner.
-- Deleting a conversation must define whether related messages, summaries, and derived memory are also deleted.
-- Do not log raw message content by default.
-- Feedback is optional and must not silently include unrelated conversation history.
-- Memory endpoints are not included until consent, review, correction, and deletion semantics are implemented.
-
-## 9. Open implementation decisions
-
-- Exact pagination limits and cursor format.
-- Whether conversation title generation is synchronous or asynchronous.
-- Stream resume behavior after a network interruption.
-- Backend cancellation semantics for provider requests.
-- Retention and backup deletion guarantees.
-- Whether usage events are needed in the first MVP.
-
-Resolve these before connecting the frontend to production APIs.
+OpenAI compatibility does not guarantee every optional feature. Verify tool calling, JSON mode, image input, embeddings, and model-specific parameters with the active Dariche AI / OmniRoute route before relying on them.
