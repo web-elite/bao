@@ -44,6 +44,14 @@ BAO is a friendly, expressive 3D rice-dumpling-inspired character with dark rect
 
 The character's playful appearance must never make serious situations feel trivial.
 
+## Product experience
+
+The first client is planned as a Persian-first, RTL responsive web application. Its UX is designed around a calm conversation surface, accessible navigation, user-controlled privacy, and an adaptive assistant that does not force users into predefined modes.
+
+- [UX architecture](docs/product/ux-architecture.md)
+- [UI Design System](docs/design-system/README.md)
+- [Frontend foundation plan](docs/architecture/frontend-foundation.md)
+
 ## What BAO aims to help with
 
 - Relationships, family, and communication
@@ -63,11 +71,12 @@ Start here: **[Documentation index](docs/README.md)**
 
 | Area | Documents |
 |---|---|
-| Product | [Vision](docs/product/vision.md) · [PRD](docs/product/prd.md) · [Roadmap](docs/product/roadmap.md) |
+| Product | [Vision](docs/product/vision.md) · [PRD](docs/product/prd.md) · [UX architecture](docs/product/ux-architecture.md) · [Roadmap](docs/product/roadmap.md) |
 | Brand | [Identity](docs/brand/identity.md) · [Character Bible](docs/brand/character-bible.md) · [Asset Library](docs/brand/assets/README.md) |
 | Character production | [Sticker Pack](docs/brand/sticker-pack.md) · [Animation States](docs/brand/animation-states.md) |
+| Design | [UI Design System](docs/design-system/README.md) |
 | AI | [Personality](docs/ai/personality.md) · [Conversation design](docs/ai/conversation-design.md) |
-| Architecture | [AI architecture](docs/architecture/ai-architecture.md) · [Memory and privacy](docs/architecture/memory-and-privacy.md) |
+| Architecture | [AI architecture](docs/architecture/ai-architecture.md) · [Frontend plan](docs/architecture/frontend-foundation.md) · [Memory and privacy](docs/architecture/memory-and-privacy.md) |
 | Trust | [Safety principles](docs/trust/safety.md) |
 | Quality | [Scenario evaluation](docs/quality/evaluation.md) |
 | Decisions | [Architecture decision records](docs/decisions/README.md) |
@@ -80,8 +89,8 @@ Start here: **[Documentation index](docs/README.md)**
 | Database | PostgreSQL |
 | Semantic retrieval | pgvector, if justified by retrieval needs |
 | Cache and queues | Redis |
-| Web client | React |
-| Mobile client | React Native, subject to product validation |
+| Web client | React + TypeScript + Vite |
+| Mobile client | Re-evaluate after web MVP validation |
 | AI integration | Provider-independent orchestration layer |
 
 These are architectural proposals, not claims about an implemented stack. BAO is not yet a production-ready application or a rigged 3D character.
