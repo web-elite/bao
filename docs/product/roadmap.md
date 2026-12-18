@@ -12,8 +12,10 @@ This roadmap is directional. Priorities should be revisited through user researc
 - [x] Approve canonical BAO character render and visual identity.
 - [x] Generate first 12-expression sticker pack concept.
 - [x] Define animation states and motion principles.
+- [x] Generate first app icon and profile avatar export families.
 - [ ] Validate target audience and primary use cases.
 - [ ] Produce a production-ready, consistent 3D model and full turnaround.
+- [ ] Complete binary asset ingestion into the Git repository.
 
 ## Phase 1 — Conversational MVP
 - [ ] Authentication and user settings.
