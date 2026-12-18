@@ -78,7 +78,7 @@ Run the UI prototype from `apps/web` with `npm install && npm run dev`. See [app
 | Character production | [Sticker Pack](docs/brand/sticker-pack.md) · [Animation States](docs/brand/animation-states.md) |
 | Design | [UI Design System](docs/design-system/README.md) |
 | AI | [Personality](docs/ai/personality.md) · [Conversation design](docs/ai/conversation-design.md) |
-| Architecture | [AI architecture](docs/architecture/ai-architecture.md) · [Frontend plan](docs/architecture/frontend-foundation.md) · [Memory and privacy](docs/architecture/memory-and-privacy.md) |
+| Architecture | [AI architecture](docs/architecture/ai-architecture.md) · [Rust backend](docs/architecture/rust-backend.md) · [Frontend plan](docs/architecture/frontend-foundation.md) · [Memory and privacy](docs/architecture/memory-and-privacy.md) |
 | Trust | [Safety principles](docs/trust/safety.md) |
 | Quality | [Scenario evaluation](docs/quality/evaluation.md) |
 | Decisions | [Architecture decision records](docs/decisions/README.md) |
@@ -87,15 +87,15 @@ Run the UI prototype from `apps/web` with `npm install && npm run dev`. See [app
 
 | Area | Direction |
 |---|---|
-| Backend | Laravel / PHP |
+| Backend | Rust + Axum |
 | Database | PostgreSQL |
 | Semantic retrieval | pgvector, if justified by retrieval needs |
 | Cache and queues | Redis |
 | Web client | React + TypeScript + Vite |
 | Mobile client | Re-evaluate after web MVP validation |
-| AI integration | Provider-independent orchestration layer |
+| AI integration | OpenAI-compatible Dariche AI gateway; routing delegated to Dariche AI / OmniRoute |
 
-These are architectural proposals, not claims about an implemented stack. BAO is not yet a production-ready application or a rigged 3D character.
+The initial Rust API gateway is implemented in `apps/api`; the product-level conversation backend is still under development. The web client remains a local mock prototype and is not yet connected. BAO is not production-ready.
 
 ## Guiding idea
 
