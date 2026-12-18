@@ -1,23 +1,23 @@
 # BAO App Icon and Avatar v1.0
 
-**Status:** First export generated; final visual QA pending  
+**Status:** First exports generated; final visual QA pending  
 **Source direction:** Approved BAO canonical character  
-**Exports:** 1024 × 1024 PNG
+**Master size:** 1024 × 1024 PNG
 
 ## Deliverables
 
-| File | Intended use | Notes |
+| Asset family | Files | Intended use |
 |---|---|---|
-| `bao-app-icon-1024.png` | App icon / launcher source | Square cream field, burgundy rounded frame, BAO upper-body crop |
-| `bao-avatar-1024.png` | Profile and chat avatar source | Face-forward crop in a circular-safe composition |
+| App icon | `bao-app-icon-1024.png`, plus 512 / 256 / 128 / 64 / 32 px exports | App launcher, web app icon, favicon |
+| Avatar | `bao-avatar-1024.png`, plus 512 / 256 / 128 / 64 / 32 px exports | Profile, chat, user-facing assistant identity |
 
 ## Usage guidance
 
 - Use the 1024 px PNG as the high-resolution master.
-- Generate smaller platform-specific sizes from the master rather than upscaling.
+- Smaller exports are resized from the master, not upscaled.
 - Keep the face and glasses inside the safe area for circular crops.
 - Do not bake text into the icon.
-- Verify appearance at 48 px, 64 px, 128 px, and 256 px before release.
+- Verify appearance at 32 px, 48 px, 64 px, 128 px, and 256 px before release.
 - Platform launchers may apply their own masks; keep important details away from the outer edge.
 
 ## Status and limitation
