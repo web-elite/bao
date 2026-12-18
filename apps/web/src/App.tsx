@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -114,7 +115,7 @@ export default function App() {
       demo: true,
     };
     const title = conversation.messages.length === 0
-      ? content.length >  thirty ? `${content.slice(0, 30)}…` : content
+      ? content.length > 30 ? `${content.slice(0, 30)}…` : content
       : conversation.title;
 
     setConversations((items) =>
@@ -132,12 +133,12 @@ export default function App() {
     setDraft("");
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     sendMessage();
   }
 
-  function handleComposerKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+  function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       sendMessage();
@@ -309,4 +310,3 @@ export default function App() {
   );
 }
 
-const thirty = 30;
