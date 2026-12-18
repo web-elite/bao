@@ -8,8 +8,9 @@ This roadmap is directional. Priorities should be revisited through user researc
 - [x] Draft product requirements and technical direction.
 - [x] Define initial character design direction.
 - [x] Establish initial safety and privacy principles.
+- [x] Draft BAO Character Bible v1.0.
 - [ ] Validate target audience and primary use cases.
-- [ ] Finalize brand assets and character reference sheet.
+- [ ] Approve canonical 3D model and character reference sheet.
 
 ## Phase 1 — Conversational MVP
 - [ ] Authentication and user settings.
