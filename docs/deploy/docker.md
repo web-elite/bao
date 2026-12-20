@@ -1,0 +1,139 @@
+# Docker deployment
+
+The repository builds one image with the web client, the Rust API and Nginx.
+GitHub Actions publishes it to GitHub Container Registry (GHCR) on every push
+to `main` and on version tags.
+
+- Image: `ghcr.io/web-elite/bao:latest`
+- Data: SQLite file `/data/bao.sqlite` inside the named volume `bao-data`
+- Container port: `80` (web and `/api` proxy); host port is set in `.env`
+
+## 1. First push and image build
+
+Push the repository to GitHub. Open the **Actions** tab and wait for
+**Docker image** to finish.
+
+Then open the package page (GitHub profile or organization → **Packages** →
+`bao` → **Package settings**) and set its visibility to **Public** for the
+simplest server install. If you keep it private, log in on the server:
+
+```sh
+docker login ghcr.io -u <github-username>
+# Password: a GitHub token with read:packages
+```
+
+## 2. Install on the server
+
+```sh
+mkdir -p /opt/bao && cd /opt/bao
+curl -fsSLO https://raw.githubusercontent.com/web-elite/bao/main/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/web-elite/bao/main/.env.example -o .env
+chmod 600 .env
+```
+
+Edit `.env`:
+
+- Set `BAO_ORIGINS` to the exact public URL, for example
+  `https://bao.example.com` (no trailing slash).
+- Set `BAO_SECURE_COOKIE=true` when you use HTTPS.
+- Generate `BAO_ADMIN_TOKEN` and `BAO_SETTINGS_KEY` separately with
+  `openssl rand -base64 32`. Back up `BAO_SETTINGS_KEY`.
+- Set `DARICHEAI_BASE_URL`, `DARICHEAI_API_KEY` and `BAO_MODELS`, or leave them
+  empty and enter them later in `/admin`.
+
+Start:
+
+```sh
+docker compose up -d
+docker compose ps
+curl -fsS http://127.0.0.1:8080/health
+```
+
+In aaPanel, open **Docker → Compose**. Add a project whose compose file is
+`/opt/bao/docker-compose.yml`. Keep `.env` in the same folder as the compose
+file. The project should become healthy and stay running.
+
+## 3. Domain and HTTPS in aaPanel
+
+1. Create the website for your domain in aaPanel and issue an SSL certificate.
+2. Add a reverse proxy to `http://127.0.0.1:8080`.
+3. In the site Nginx config, turn off buffering so streamed replies arrive:
+
+```nginx
+client_max_body_size 4m;
+proxy_buffering off;
+proxy_cache off;
+proxy_read_timeout 300s;
+```
+
+4. Set `BAO_ORIGINS=https://your-domain.com` and `BAO_SECURE_COOKIE=true` in
+   `.env`, then apply:
+
+```sh
+cd /opt/bao
+docker compose up -d
+```
+
+Do not open the internal port `8180`. Only container port `80` is published.
+
+## 4. Update without losing data
+
+The database is stored in the Docker named volume `bao-data`. Replacing or
+recreating the container does not touch this volume.
+
+From SSH:
+
+```sh
+cd /opt/bao
+./update.sh
+```
+
+`update.sh` pulls the newest `latest` image, recreates the container and keeps
+the volume. To pin a version, set `BAO_VERSION=<version-tag>` in `.env` and run
+the same script.
+
+In aaPanel, use the Compose project's **Update** / **Rebuild** button after the
+new image is pulled (or run `update.sh` once). Data stays in `bao-data`.
+
+Never run `docker compose down -v`: the `-v` flag deletes the volume and all
+user data.
+
+## 5. Backup and restore
+
+Backup the database and `.env`:
+
+```sh
+cd /opt/bao
+docker compose stop bao
+docker run --rm -v bao-data:/data -v "$PWD:/backup" debian:bookworm-slim \
+  tar czf /backup/bao-data-$(date +%F).tgz -C /data .
+docker compose start bao
+cp .env backup-env-$(date +%F).txt
+```
+
+Stopping the container for a moment makes the SQLite copy complete, including
+its WAL file. Keep backups and the `.env` file (especially `BAO_SETTINGS_KEY`)
+in a safe place.
+
+Restore the archive:
+
+```sh
+cd /opt/bao
+docker compose down
+docker run --rm -v bao-data:/data -v "$PWD:/backup" debian:bookworm-slim \
+  sh -c 'tar xzf /backup/bao-data-YYYY-MM-DD.tgz -C /data'
+docker compose up -d
+```
+
+## 6. PostgreSQL (optional)
+
+For larger deployments use a managed PostgreSQL instance and create its
+database. Then in `.env` set:
+
+```dotenv
+DATABASE_URL=postgres://user:password@host:5432/bao
+```
+
+Remove the `DATABASE_URL` override from `docker-compose.yml` (or set it in the
+service `environment`) and recreate the container: `docker compose up -d`.
+Back up PostgreSQL with its normal tools.

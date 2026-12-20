@@ -8,3 +8,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
+
+if ("serviceWorker" in navigator && window.isSecureContext)
+  navigator.serviceWorker
+    .register("/sw.js")
+    .catch(() => console.warn("BAO offline page unavailable"));

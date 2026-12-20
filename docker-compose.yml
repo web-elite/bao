@@ -1,0 +1,30 @@
+name: bao
+
+services:
+  bao:
+    image: ghcr.io/web-elite/bao:${BAO_VERSION:-latest}
+    container_name: bao
+    restart: unless-stopped
+    ports:
+      - "${BAO_HTTP_PORT:-8080}:80"
+    env_file:
+      - .env
+    environment:
+      PORT: 8180
+      DATABASE_URL: sqlite:///data/bao.sqlite?mode=rwc
+      BAO_ORIGINS: ${BAO_ORIGINS:-http://localhost:8080}
+      BAO_SECURE_COOKIE: ${BAO_SECURE_COOKIE:-false}
+    volumes:
+      - bao-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+# Named volume holds SQLite and stays on update.
+# Never run "docker compose down -v": it deletes this volume and all data.
+volumes:
+  bao-data:
+    name: bao-data

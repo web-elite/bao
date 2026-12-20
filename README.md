@@ -46,7 +46,7 @@ The character's playful appearance must never make serious situations feel trivi
 
 ## Product experience
 
-The client strategy is a Persian-first React application shared by web and Tauri 2 desktop/mobile builds. Its UX is designed around a calm conversation surface, accessible navigation, user-controlled privacy, and an adaptive assistant that does not force users into predefined modes.
+The client strategy is a Persian-first React application for responsive browsers and PWA installation. Its UX is designed around a calm conversation surface, accessible navigation, user-controlled privacy, and an adaptive assistant that does not force users into predefined modes.
 
 - [UX architecture](docs/product/ux-architecture.md)
 - [UI Design System](docs/design-system/README.md)
@@ -65,11 +65,11 @@ BAO is not a medical, legal, or financial professional. High-stakes situations r
 
 ## Product documentation
 
-The repository now includes an interactive Persian RTL frontend prototype in `apps/web`, alongside product definition, brand production, and early architecture. The prototype uses local demo responses only and is not connected to a backend or AI provider.
+The Persian and English React client connects to the Rust product API. See [implementation and release checklist](docs/implementation.md) for current capabilities and limits.
 
 Start here: **[Documentation index](docs/README.md)**
 
-Run the UI prototype from `apps/web` with `npm install && npm run dev`. See [apps/web README](apps/web/README.md) for details.
+Run `cargo run --locked -p bao-api` from the root, then `npm ci` and `npm run dev` from `apps/web`. Live generation requires server-side DARICHEAI_API_KEY and BAO_MODELS. For one-command Docker and aaPanel deployment, see [Docker deployment](docs/deploy/docker.md).
 
 | Area | Documents |
 |---|---|
@@ -78,10 +78,11 @@ Run the UI prototype from `apps/web` with `npm install && npm run dev`. See [app
 | Character production | [Sticker Pack](docs/brand/sticker-pack.md) · [Animation States](docs/brand/animation-states.md) |
 | Design | [UI Design System](docs/design-system/README.md) |
 | AI | [Personality](docs/ai/personality.md) · [Conversation design](docs/ai/conversation-design.md) |
-| Architecture | [AI architecture](docs/architecture/ai-architecture.md) · [Rust backend](docs/architecture/rust-backend.md) · [API contract](docs/architecture/api-contract.md) · [Tauri client](docs/architecture/tauri-client.md) · [Frontend plan](docs/architecture/frontend-foundation.md) · [Memory and privacy](docs/architecture/memory-and-privacy.md) |
+| Architecture | [AI architecture](docs/architecture/ai-architecture.md) · [Rust backend](docs/architecture/rust-backend.md) · [API contract](docs/architecture/api-contract.md) · [Frontend plan](docs/architecture/frontend-foundation.md) · [Memory and privacy](docs/architecture/memory-and-privacy.md) |
 | Trust | [Safety principles](docs/trust/safety.md) |
 | Quality | [Scenario evaluation](docs/quality/evaluation.md) |
-| Decisions | [Architecture decision records](docs/decisions/README.md) · [ADR-0005 Tauri 2](docs/decisions/0005-tauri-cross-platform-client.md) |
+| Decisions | [Architecture decision records](docs/decisions/README.md) |
+| Operations | [Docker deployment](docs/deploy/docker.md) |
 
 ## Proposed technology direction
 
@@ -92,10 +93,9 @@ Run the UI prototype from `apps/web` with `npm install && npm run dev`. See [app
 | Semantic retrieval | pgvector, if justified by retrieval needs |
 | Cache and queues | Redis |
 | Web client | React + TypeScript + Vite |
-| Desktop / mobile | Tauri 2 using the shared React frontend |
 | AI integration | Rust API → Dariche AI OpenAI-compatible gateway → OmniRoute routing |
 
-The initial Rust/Axum provider gateway is implemented in `apps/api` and configured for `https://api.daricheai.ir/v1`. Model aliases are passed through unchanged; routing belongs to Dariche AI / OmniRoute. The web client remains a local mock prototype and is not yet connected to the API. Tauri 2 is the accepted cross-platform packaging direction, with its shell not scaffolded yet. BAO is not production-ready.
+The Rust service persists account data in PostgreSQL or local SQLite. Web deployment, safety evaluation and release review remain pending.
 
 ## Guiding idea
 
