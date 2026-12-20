@@ -14,6 +14,73 @@
 
 ---
 
+## نصب سریع روی سرور
+
+بائو یک وب‌اپ فارسی و قابل نصب به‌صورت PWA است. ایمیج `ghcr.io/web-elite/bao:latest` شامل رابط وب، API و Nginx است. برای نصب روی لینوکس x86-64 به Bash، curl، OpenSSL، Docker فعال و افزونهٔ به‌روز Docker Compose v2 نیاز داری. اول DNS دامنه را به سرور وصل کن. [اسکریپت نصب](install.sh) با دسترسی مدیر اجرا می‌شود.
+
+### سرور با HTTPS خودکار
+
+اگر پورت‌های ۸۰ و ۴۴۳ آزادند، دستور زیر را اجرا کن و وقتی دامنه را پرسید، فقط نام دامنه مثل `bao.example.com` را وارد کن. Caddy گواهی HTTPS را مدیریت می‌کند.
+
+```bash
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/web-elite/bao/main/install.sh)"
+```
+
+### سرور با aaPanel یا Nginx موجود
+
+اگر از قبل دامنه و SSL را مدیریت می‌کنی، **فقط این دستور** را اجرا کن. در تنظیمات دامنه، Reverse Proxy را به `http://127.0.0.1:8080` وصل کن و برای نمایش تدریجی پاسخ‌ها `proxy_buffering off` را تنظیم کن.
+
+```bash
+sudo BAO_PROXY=external bash -c "$(curl -fsSL https://raw.githubusercontent.com/web-elite/bao/main/install.sh)"
+```
+
+### بعد از نصب
+
+- نصاب فایل‌ها را در `/opt/bao` قرار می‌دهد و توکن مدیر و کلید رمزگذاری را جداگانه می‌سازد. از `/opt/bao/.env` نسخهٔ پشتیبان خصوصی بگیر. تغییر یا گم‌شدن `BAO_SETTINGS_KEY` دسترسی به تنظیمات رمزگذاری‌شده را مختل می‌کند.
+- با توکن مدیر وارد `https://bao.example.com/admin` شو. برای دیدن دوبارهٔ توکن روی ترمینال خصوصی خودت از `sudo grep '^BAO_ADMIN_TOKEN=' /opt/bao/.env` استفاده کن. خروجی را به اشتراک نگذار.
+- در «اتصال و مدل‌ها» آدرس پایهٔ OmniRoute با پسوند `/v1` و کلیدش را ثبت کن. مدل‌ها خودکار دریافت می‌شوند. برای هر مدل می‌توانی نام نمایشی، نشان و وضعیت فعال‌بودن را تنظیم کنی.
+- برای ورود گوگل، آدرس بازگشت فقط‌خواندنی پنل را در Google Cloud ثبت کن. کلیدهای گوگل و ملی‌پیامک را باید از سرویس مربوطه بگیری.
+
+### به‌روزرسانی و بررسی سلامت
+
+برای به‌روزرسانی، اسکریپت نصب را دوباره اجرا نکن. این دستور ایمیج‌ها را دریافت می‌کند و منتظر سلامت سرویس می‌ماند.
+
+```bash
+sudo /opt/bao/update.sh
+```
+
+```bash
+cd /opt/bao
+sudo docker compose ps
+curl -fsS http://127.0.0.1:8080/health
+sudo docker compose logs --tail 80 bao
+```
+
+اطلاعات در ولوم `bao-data` و فایل `/data/bao.sqlite` نگهداری می‌شوند. قبل از آپدیت [راهنمای پشتیبان‌گیری و بازیابی](docs/deploy/docker.md) را بخوان. **دستور `docker compose down -v` ولوم داده را حذف می‌کند.**
+
+## اجرای محلی برای توسعه
+
+از ریشهٔ مخزن با Rust پایدار، ابزار ساخت C و Node.js 22.12 یا بالاتر شروع کن. فقط برای اولین اجرا و در صورت نبودن `.env`، فایل [apps/api/.env.example](apps/api/.env.example) را به `.env` در ریشه کپی کن. فایل نمونهٔ ریشه مخصوص Docker است.
+
+برای فعال‌کردن پنل مدیریت، `openssl rand -hex 32` را برای `BAO_ADMIN_TOKEN` و `openssl rand -base64 32` را برای `BAO_SETTINGS_KEY` اجرا کن و خروجی هر کدام را در فایل محلی بگذار. اگر کلیدها از قبل تنظیم شده‌اند، همان‌ها را نگه دار.
+
+در ترمینال اول API را از ریشه اجرا کن.
+
+```bash
+cargo run --locked -p bao-api
+```
+
+در ترمینال دوم رابط وب را بالا بیاور.
+
+```bash
+cd apps/web
+npm ci
+npm run dev
+```
+
+[وب‌اپ محلی](http://127.0.0.1:5173/) و [پنل مدیریت](http://127.0.0.1:5173/admin) از مسیر `/api` به بک‌اند وصل می‌شوند. پورت API در نمونهٔ توسعه ۸۰۸۰ است. با تغییر `PORT` در `.env`، هر دو فرایند را دوباره اجرا کن. برای نگهداری دائمی داده‌ها از `DATABASE_URL=sqlite://bao.sqlite?mode=rwc` استفاده کن. فایل `bao.sqlite` در ریشهٔ پروژه ساخته می‌شود. برای تست با حساب واقعی، از سرور توسعه استفاده کن. تست‌های خودکار پایگاه دادهٔ جدا دارند.
+
+
 ## What is BAO?
 
 BAO is a character-led AI companion for the complicated, ordinary, and everything-in-between moments of life.
@@ -69,8 +136,6 @@ The Persian and English React client connects to the Rust product API. See [impl
 
 Start here: **[Documentation index](docs/README.md)**
 
-Run `cargo run --locked -p bao-api` from the root, then `npm ci` and `npm run dev` from `apps/web`. Live generation requires server-side DARICHEAI_API_KEY and BAO_MODELS. For one-command Docker and aaPanel deployment, see [Docker deployment](docs/deploy/docker.md).
-
 | Area | Documents |
 |---|---|
 | Product | [Vision](docs/product/vision.md) · [PRD](docs/product/prd.md) · [UX architecture](docs/product/ux-architecture.md) · [Roadmap](docs/product/roadmap.md) |
@@ -84,18 +149,16 @@ Run `cargo run --locked -p bao-api` from the root, then `npm ci` and `npm run de
 | Decisions | [Architecture decision records](docs/decisions/README.md) |
 | Operations | [Docker deployment](docs/deploy/docker.md) |
 
-## Proposed technology direction
+## Technology
 
 | Area | Direction |
 |---|---|
 | Backend | Rust + Axum |
-| Database | PostgreSQL |
-| Semantic retrieval | pgvector, if justified by retrieval needs |
-| Cache and queues | Redis |
+| Database | SQLite or PostgreSQL |
 | Web client | React + TypeScript + Vite |
-| AI integration | Rust API → Dariche AI OpenAI-compatible gateway → OmniRoute routing |
+| AI integration | Rust API → OmniRoute or a configured OpenAI-compatible provider |
 
-The Rust service persists account data in PostgreSQL or local SQLite. Web deployment, safety evaluation and release review remain pending.
+The Rust service persists account data in PostgreSQL or local SQLite. See the deployment guide for backup and restore steps.
 
 ## Guiding idea
 
