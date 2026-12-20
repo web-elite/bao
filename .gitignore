@@ -1,0 +1,10 @@
+/target/
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.tsbuildinfo
+**/gen/schemas/
+
+**/.vscode/
+.freebuff/

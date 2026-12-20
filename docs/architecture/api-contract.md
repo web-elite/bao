@@ -1,85 +1,45 @@
-# BAO API Contract v1.1
+# BAO API contract v1.2
 
-**Backend:** Rust + Axum (`apps/api`)  
-**Upstream:** Dariche AI / OmniRoute, OpenAI-compatible  
-**Base URL:** `https://api.daricheai.ir/v1`  
-**Status:** Thin gateway scaffold implemented; product conversation API planned.
+The Rust service listens on loopback. Expose only /api/v1 via HTTPS for product clients. GET /health returns service liveness independently of provider configuration. All product requests require X-BAO: 1 and JSON bodies when applicable. Responses have Cache-Control: no-store. Authentication uses a SameSite Strict HttpOnly cookie scoped to /api/v1 or a bearer token. Use the login response token only in memory. Expiry is seven days. Configure Secure cookies for HTTPS.
 
-## Boundaries
+## Product endpoints under /api/v1
 
-- Web and Tauri clients call BAO only. They never call Dariche AI directly.
-- Dariche AI credentials exist only in the Rust server environment.
-- OmniRoute owns provider routing, aliases, and fallback configuration.
-- BAO forwards the requested `model` identifier unchanged.
-- BAO's product behavior, memory, safety, and conversation state remain independent of provider choice.
-
-## Implemented gateway
-
-| Method | BAO path | Upstream path |
+| Method | Path | Request and response |
 |---|---|---|
-| GET | `/v1/models` | `GET /models` |
-| POST | `/v1/chat/completions` | `POST /chat/completions` |
-| GET | `/health` | Local liveness |
+| POST | /auth/register or /auth/login | username (3–64 characters), password (10–256). Registration accepts an optional one-use enrollment ticket. Returns token and sets cookie |
+| GET | /auth/options | Public booleans sms and google |
+| POST | /auth/sms/send | phone, returns ok after provider acceptance |
+| POST | /auth/sms/verify | phone and code, returns a session or enrollment ticket |
+| POST | /auth/google/start | Origin must match configured redirect host. Returns url and state |
+| POST | /auth/google/finish | code and state, returns a session or enrollment ticket |
+| GET | /admin/status | Requires X-BAO-Admin independently of user sessions. Counts, model readiness, editable provider settings without secrets |
+| POST | /admin/sms, /admin/google or /admin/omni | Same authorization. Send enabled, login and optional secret, plus sender and template for SMS or redirect for Google. Returns settings with hasSecret |
+| GET / POST | /admin/manage | Admin token. Inspect aggregate account usage and pending orders, set catalog, change memory flag, approve or decline payment |
+| GET / POST | /shop | Catalog, entitlement and recent orders, or submit payment reference with item, days and price |
+| POST | /me/credentials | username, password and new_password. Revokes other sessions |
+| POST | /logout | Invalidates current session |
+| DELETE | /me | Requires password. Cascades through sessions, chats, messages and records |
+| GET | /me/export | JSON username, settings, conversations, messages (including images and feedback), records |
+| GET | /me/settings | settings, models array and provider configuration flag ready |
+| PATCH | /me/settings | Subset of name, email, bio, city, outfit, theme (system/light/dark/gothic/programming/frost/jungle/rain/sunset), language (fa/en), memory, achievements, style (adaptive/brief/detailed). Returns settings |
+| POST | /conversations | title (1–100 characters), optional id UUID for replay. Returns conversation |
+| GET | /conversations | Array of id, title, updated, summary in descending recency |
+| GET / PATCH / DELETE | /conversations/{id} | Fetch, set title or remove with all dependent turns |
+| GET | /conversations/{id}/messages | Last 20 turns ascending. Use before=oldestCreatedMs for older history |
+| POST | /conversations/{id}/messages | id UUID, prompt (1–6000 chars), optional model and image (JPEG/PNG/WebP data URL, max 1,500,000 decoded bytes). Returns SSE |
+| POST | /messages/{id}/feedback | feedback -1, 0 or 1 for a completed turn |
+| GET / POST | /records | List or create kind memory, goal or progress with content (1–500 chars). A progress record requires parent goal ID. Optional goal reminder as Unix milliseconds string |
+| PATCH / DELETE | /records/{id} | Replace editable fields using kind, content, reminder and done, or delete. Parent deletion cascades |
+| DELETE | /records | Clear all memory notes, preserving goals |
 
-The configured base URL must end in `/v1`. The backend appends only `/models` or `/chat/completions`.
+History turns contain id, chat, created (Unix milliseconds), prompt, image, answer and feedback. An empty answer indicates an incomplete request. The summary is an extract of the last four answered prompts. It is not stored as a long-term memory.
 
-## Environment
+## Streaming
 
-```dotenv
-DARICHEAI_BASE_URL=https://api.daricheai.ir/v1
-DARICHEAI_API_KEY=server_side_secret
-PORT=8080
-RUST_LOG=bao_api=info,tower_http=info
-```
+Each event has a JSON data line with the turn id and data. Events include message.started (null), message.delta (partial text), usage.updated (tokens and cost when supplied), message.completed (full text) or message.failed (error code). Comments are keepalives. Render text as text, never HTML. The first terminal event wins. A disconnect before a terminal event is retryable. Stop by aborting the fetch. Reuse the original id, prompt and image for retry. Completed retries return only message.completed. Concurrent retries may receive 409 until the active request finishes or its lease expires. Interrupted turns can require a new billable call. No automatic resend.
 
-Never commit `.env`, embed provider keys in React/Tauri assets, or return them to clients.
+Errors before streaming use an HTTP status with an error object containing code. Common cases include invalid_request, unauthorized, not_found, conflict, in_progress, limit_exceeded, provider_unconfigured and memory_disabled. Request bodies are limited to 3 MB. Configured provider attempts are counted against the daily allowance, including failures. No model key or raw provider error is sent to product clients.
 
-## Chat request
+## Operator integration
 
-```json
-{
-  "model": "YOUR_OMNIROUTE_MODEL_ALIAS",
-  "stream": true,
-  "messages": [
-    {"role": "system", "content": "You are BAO, an adaptive AI companion."},
-    {"role": "user", "content": "سلام بائو"}
-  ]
-}
-```
-
-The gateway sends an authenticated request to `{DARICHEAI_BASE_URL}/chat/completions`. The model identifier is passed through unchanged. Configure its destination and fallback rules in OmniRoute.
-
-## Client topology
-
-- Browser: React + Vite, configured with the BAO API origin.
-- Desktop/mobile: Tauri 2 wrapping the shared React UI.
-- All clients use the deployed BAO API over HTTPS.
-- The API key is never included in client-side environment variables.
-
-## Planned product API (not implemented yet)
-
-| Method | Path | Purpose |
-|---|---|---|
-| POST | `/api/v1/conversations` | Create conversation |
-| GET | `/api/v1/conversations` | List user's conversations |
-| GET | `/api/v1/conversations/{id}` | Fetch conversation |
-| DELETE | `/api/v1/conversations/{id}` | Delete conversation |
-| GET | `/api/v1/conversations/{id}/messages` | Paginated history |
-| POST | `/api/v1/conversations/{id}/messages` | Persist message and stream BAO response |
-| GET/PATCH | `/api/v1/me/settings` | Read/update user settings |
-
-These require authentication, ownership checks, persistence, idempotency, rate limits, and stable error envelopes.
-
-## Production gates
-
-The current gateway is an integration scaffold, not a public multi-user API. Before public launch:
-- Add authentication and authorization.
-- Replace permissive CORS with an explicit allowlist.
-- Add request body limits, rate limits, and per-user usage budgets.
-- Add safe timeout, retry, and client-disconnect cancellation behavior.
-- Avoid logging prompts, completions, authorization headers, and API keys.
-- Validate allowed model aliases and request parameters.
-- Add tests for SSE, upstream errors, malformed requests, and timeouts.
-- Restrict direct API access and terminate TLS at the public ingress.
-
-OpenAI compatibility does not guarantee every optional feature. Verify tool calling, JSON mode, image input, embeddings, and model-specific parameters with the active Dariche AI / OmniRoute route before relying on them.
+GET /v1/models and POST /v1/chat/completions require a separate BAO_GATEWAY_TOKEN via Bearer. They are disabled by default. The gateway forwards supported fields model, messages, stream, max_tokens and temperature. Model aliases must be allowed and pass through unchanged. Dariche AI / OmniRoute manages routing. The raw gateway bypasses product orchestration and must remain private. See [server settings](../../apps/api/README.md).

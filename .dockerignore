@@ -1,0 +1,20 @@
+.git
+.github
+.freebuff
+.env
+.env.*
+**/.env
+**/.env.*
+**/node_modules
+apps/web/dist
+apps/web/test-results
+apps/web/playwright-report
+target
+**/target
+*.sqlite*
+bao-sticker-pack-v1.zip
+BAO expression & Pose Sheetpng.png
+image (1).png
+image (1).webp
+tools
+**/.vscode
