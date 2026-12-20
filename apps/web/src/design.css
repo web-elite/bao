@@ -1085,6 +1085,13 @@ button.bao-picker:is([data-state="open"], :hover, :focus-visible) {
   padding: 8px 10px;
   margin: 0 -8px -6px;
 }
+.page .bao-profile-card :is(.profile-card__name, .profile-card__title) {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+}
 .page .bao-profile-card .profile-card__name {
   font-size: 18px;
   font-weight: 650;

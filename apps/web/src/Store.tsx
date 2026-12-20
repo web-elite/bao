@@ -101,15 +101,10 @@ export function Store({
               {data.paid > Date.now()
                 ? t("فعال تا ", "Active until ") +
                   new Date(data.paid).toLocaleDateString(p.language)
-                : t("دقایق باقی‌مانده امروز ", "Minutes left today ") +
-                  data.remaining +
-                  " / " +
-                  c.minutes}{" "}
-              ·{" "}
-              {t(
-                "هر پیام تا یه دقیقه از وقتت کم می‌کنه. ساعت ۱۲ شب به وقت تهران، سهمیه‌ت تازه می‌شه.",
-                "Each message starts a minute of activity. Resets at Tehran midnight.",
-              )}
+                : t(
+                    "هر پیام تا یه دقیقه از وقتت کم می‌کنه. ساعت ۱۲ شب به وقت تهران، سهمیه‌ت تازه می‌شه.",
+                    "Each message starts a minute of activity. Resets at Tehran midnight.",
+                  )}
             </p>
           ) : (
             <p>
