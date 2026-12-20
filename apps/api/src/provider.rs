@@ -13,12 +13,11 @@ pub fn allowed(s: &shop::Route, model: &str) -> Result<()> {
 async fn request(
     client: &reqwest::Client,
     s: &shop::Route,
-    body: Option<&Value>,
+    body: &Value,
 ) -> Result<reqwest::Response> {
-    let req = match body {
-        Some(b) => client.post(format!("{}/chat/completions", s.url)).json(b),
-        None => client.get(format!("{}/models", s.url)),
-    };
+    let req = client
+        .post(format!("{}/chat/completions", s.url))
+        .json(body);
     req.bearer_auth(&s.key).send().await.map_err(|e| {
         if e.is_timeout() {
             Error(504, "timeout")
@@ -53,7 +52,7 @@ pub async fn models(State(s): State<App>, h: HeaderMap) -> Result<Response> {
     if route.key.is_empty() {
         return Err(OFFLINE);
     }
-    proxy(request(&s.client, &route, None).await?)
+    Ok(Json(json!({"object":"list","data":route.models.iter().map(|id|json!({"id":id,"object":"model"})).collect::<Vec<_>>()})).into_response())
 }
 pub async fn gateway(State(s): State<App>, h: HeaderMap, Json(v): Json<Value>) -> Result<Response> {
     operator(&s, h)?;
@@ -76,7 +75,7 @@ pub async fn gateway(State(s): State<App>, h: HeaderMap, Json(v): Json<Value>) -
     {
         return Err(INVALID);
     }
-    proxy(request(&s.client, &route, Some(&v)).await?)
+    proxy(request(&s.client, &route, &v).await?)
 }
 pub enum Chunk {
     Text(String),
@@ -115,7 +114,7 @@ pub async fn generate(
     if route.omni {
         body["stream_options"] = json!({"include_usage":true})
     }
-    let res = request(&s.client, route, Some(&body)).await?;
+    let res = request(&s.client, route, &body).await?;
     if !res.status().is_success() {
         return Err(if res.status().as_u16() == 429 {
             BUSY

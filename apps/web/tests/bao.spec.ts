@@ -327,7 +327,9 @@ test("shop approvals, profile, Jalali and routing", async ({ page }) => {
   await page.goto("/settings");
   await page.locator("[name=city]").fill("تهران");
   await page.locator(".settings-page .primary").first().click();
-  await expect(page.locator(".bao-toasts").getByText("ذخیره شد.", {exact:true})).toBeVisible();
+  await expect(
+    page.locator(".bao-toasts").getByText("ذخیره شد.", { exact: true }),
+  ).toBeVisible();
   await page.reload();
   await expect(page.locator("[name=city]")).toHaveValue("تهران");
   await page.goto("/goals");
@@ -369,6 +371,34 @@ test("shop approvals, profile, Jalali and routing", async ({ page }) => {
   await expect(models).toHaveText("fixture-two");
   await models.click();
   await page.getByRole("option", { name: "fixture", exact: true }).click();
+  await page.goto("/admin?lang=en");
+  await page.getByLabel("Admin token").fill("test-only-admin".repeat(3));
+  await page.getByRole("button", { name: "Open admin" }).click();
+  const summaries = page.locator(".model-summary");
+  await summaries.first().click();
+  await page.getByLabel("نام نمایشی").fill("همراه من");
+  await page.getByLabel("نشان مدل").fill("سریع");
+  await page.getByRole("button", { name: "ذخیره مدل" }).click();
+  await expect(summaries.first()).toContainText("همراه من");
+  await summaries.nth(1).click();
+  await page.getByRole("switch", { name: "فعال برای چت" }).click();
+  await page.getByRole("button", { name: "ذخیره مدل" }).click();
+  await expect(summaries.nth(1)).toContainText("غیرفعال");
+  const { id } = await post("conversations", { title: "disabled model" });
+  const rejected = await page.request.post(
+    "/api/v1/conversations/" + id + "/messages",
+    {
+      headers,
+      data: { id: randomUUID(), model: "fixture-two", prompt: "test" },
+    },
+  );
+  expect(rejected.status()).toBe(400);
+  await page.goto("/");
+  await expect(models).toContainText("همراه من");
+  await expect(models.locator("small")).toHaveText("سریع");
+  await models.click();
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Escape");
   await page.locator("textarea").fill("سلام");
   await page.locator("textarea").press("Enter");
   await expect(page.locator(".assistant-bubble")).toBeVisible();

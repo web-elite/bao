@@ -8,6 +8,40 @@ to `main` and on version tags.
 - Data: SQLite file `/data/bao.sqlite` inside the named volume `bao-data`
 - Container port: `80` (web and `/api` proxy); host port is set in `.env`
 
+## Quick install on Linux x86-64
+
+Use a server with Bash, curl, OpenSSL and a running Docker Engine with a current
+Compose v2 plugin. Point the domain's DNS at the server first. For automatic
+HTTPS, make ports 80 and 443 available to Caddy. Review [install.sh](../../install.sh)
+before running it as root.
+
+```bash
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/web-elite/bao/main/install.sh)"
+```
+
+If aaPanel, Nginx or another proxy already handles HTTPS, run this instead:
+
+```bash
+sudo BAO_PROXY=external bash -c "$(curl -fsSL https://raw.githubusercontent.com/web-elite/bao/main/install.sh)"
+```
+
+Enter just the domain. The installer binds BAO to 127.0.0.1:8080, sets the HTTPS
+origin and secure cookies, creates independent random admin and encryption keys
+and keeps them in /opt/bao/.env with mode 600. Save a private backup. The admin
+token is printed only on a terminal. Find it again with
+`sudo grep '^BAO_ADMIN_TOKEN=' /opt/bao/.env`. Never share this output.
+Set third-party credentials and models in /admin. In external proxy mode route
+the domain to http://127.0.0.1:8080 as described below. Automatic mode uses
+a Compose override with persistent Caddy certificate storage.
+
+Update an installed copy with `sudo /opt/bao/update.sh`. This pulls and starts
+the images, waits for health and keeps local configuration, keys and volumes.
+For older manual installations without update.sh, run
+`cd /opt/bao && sudo docker compose pull && sudo docker compose up -d --wait`.
+The installer refuses to overwrite an existing deployment. If the first startup
+fails after files were saved, correct the error and run the update command.
+
+
 ## 1. First push and image build
 
 Push the repository to GitHub. Open the **Actions** tab and wait for

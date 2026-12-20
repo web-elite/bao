@@ -224,13 +224,6 @@ pub async fn save(
     Ok(Json(cfg.public()))
 }
 
-pub async fn models(State(s): State<App>, headers: HeaderMap) -> Result {
-    admin(&s, &headers)?;
-    let c = active(&s, "omni").await?;
-    Ok(Json(
-        json!({"models":provider::discover(&s,&c,true).await?}),
-    ))
-}
 #[cfg(test)]
 mod tests {
     use super::*;

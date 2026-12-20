@@ -269,6 +269,7 @@ function Workspace({
   const [failed, setFailed] = useState<Record<string, string>>({});
   const [catalog, setCatalog] = useState({
     models: profile.models,
+    modelSettings: profile.modelSettings,
     ready: profile.ready,
   });
   const [model, choose] = useState(profile.models[0] || "");
@@ -967,6 +968,7 @@ function Workspace({
               key={cid}
               {...{ t, draft, model, choose, report }}
               models={catalog.models}
+              modelSettings={catalog.modelSettings}
               change={(value) => setDrafts((old) => ({ ...old, [cid]: value }))}
               send={() => send()}
               stop={active ? () => abort.current?.abort() : undefined}

@@ -3,7 +3,7 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 type Props = {
   label: string;
-  options: [string, string][];
+  options: [string, string, string?][];
   name?: string;
   value?: string;
   defaultValue?: string;
@@ -54,9 +54,18 @@ export function Picker({
             <ChevronUp size={15} />
           </Select.ScrollUpButton>
           <Select.Viewport>
-            {options.map(([id, text]) => (
+            {options.map(([id, text, badge]) => (
               <Select.Item key={id} value={id} className="bao-option">
-                <Select.ItemText>{text}</Select.ItemText>
+                <Select.ItemText>
+                  {badge ? (
+                    <span className="model-label">
+                      <bdi>{text}</bdi>
+                      <small>{badge}</small>
+                    </span>
+                  ) : (
+                    text
+                  )}
+                </Select.ItemText>
                 <Select.ItemIndicator>
                   <Check size={17} />
                 </Select.ItemIndicator>
