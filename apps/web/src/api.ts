@@ -19,10 +19,12 @@ export type Settings = {
   style: string;
   achievements: boolean;
 };
+export type ModelPreference = { enabled: boolean; name: string; badge: string };
 export type Profile = {
   username: string;
   settings: Settings;
   models: string[];
+  modelSettings: Record<string, ModelPreference>;
   ready: boolean;
 };
 export type Chat = { id: string; title: string; summary: string };

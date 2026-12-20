@@ -1,3 +1,4 @@
+import type { ModelPreference } from "./api";
 import StatusMark from "./farsify/status-mark";
 import { Panel, Toggle } from "./Surface";
 import Counter from "./farsify/counter";
@@ -466,6 +467,9 @@ export function Admin({ t, en }: { t: Translate; en: boolean }) {
 }
 
 function ModelList({ token, status }: { token: string; status: Status }) {
+  const [settings, setSettings] = useState<Record<string, ModelPreference>>({});
+  const [source, setSource] = useState("");
+  const [editing, edit] = useState("");
   const [list, update] = useState<string[]>([]),
     [busy, lock] = useState(false),
     [error, fail] = useState(""),
@@ -476,14 +480,19 @@ function ModelList({ token, status }: { token: string; status: Status }) {
     fail("");
     update([]);
     lock(false);
-    if (!status.omni.enabled) {
-      update(status.ai.models);
-      return;
-    }
+    edit("");
     lock(true);
-    api<{ models: string[] }>("/admin/models", "GET", undefined, token)
+    api<{
+      models: string[];
+      source: string;
+      settings: Record<string, ModelPreference>;
+    }>("/admin/models", "GET", undefined, token)
       .then((r) => {
-        if (live) update(r.models);
+        if (live) {
+          update(r.models);
+          setSource(r.source);
+          setSettings(r.settings);
+        }
       })
       .catch((e) => {
         if (live) fail(errorText(e, false));
@@ -496,7 +505,10 @@ function ModelList({ token, status }: { token: string; status: Status }) {
     };
   }, [status.omni, version, token]);
   const visible = list.filter((x) =>
-    x.toLowerCase().includes(query.trim().toLowerCase()),
+    [x, settings[x]?.name, settings[x]?.badge]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
   );
   return (
     <article className="integration models">
@@ -530,8 +542,41 @@ function ModelList({ token, status }: { token: string; status: Status }) {
           </label>
           <ul>
             {visible.map((m) => (
-              <li dir="ltr" key={m}>
-                {m}
+              <li key={m}>
+                <button
+                  className="model-summary"
+                  aria-expanded={editing === m}
+                  onClick={() => edit(editing === m ? "" : m)}
+                >
+                  <span>
+                    <bdi>{settings[m]?.name || m}</bdi>
+                    {settings[m]?.badge && <small>{settings[m].badge}</small>}
+                  </span>
+                  <span data-enabled={settings[m]?.enabled !== false}>
+                    {settings[m]?.enabled === false ? "غیرفعال" : "فعال"} ·
+                    ویرایش
+                  </span>
+                </button>
+                {editing === m && (
+                  <ModelEditor
+                    id={m}
+                    initial={
+                      Object.hasOwn(settings, m)
+                        ? settings[m]
+                        : { enabled: true, name: "", badge: "" }
+                    }
+                    save={async (pref) => {
+                      const result = await api<ModelPreference>(
+                        "/admin/models",
+                        "POST",
+                        { source, id: m, settings: pref },
+                        token,
+                      );
+                      setSettings((old) => ({ ...old, [m]: result }));
+                      return result;
+                    }}
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -541,5 +586,75 @@ function ModelList({ token, status }: { token: string; status: Status }) {
         <p>برای دریافت مدل‌ها، اتصال OmniRoute رو فعال کن.</p>
       )}
     </article>
+  );
+}
+
+function ModelEditor({
+  id,
+  initial,
+  save,
+}: {
+  id: string;
+  initial: ModelPreference;
+  save: (value: ModelPreference) => Promise<ModelPreference>;
+}) {
+  const [value, set] = useState(initial);
+  const [busy, lock] = useState(false);
+  const [message, notify] = useState("");
+  function change(patch: Partial<ModelPreference>) {
+    notify("");
+    set((old) => ({ ...old, ...patch }));
+  }
+  return (
+    <form
+      className="model-editor"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        lock(true);
+        notify("");
+        try {
+          set(await save(value));
+          notify("تغییرات مدل ذخیره شد.");
+        } catch (e) {
+          notify(errorText(e, false));
+        } finally {
+          lock(false);
+        }
+      }}
+    >
+      <bdi dir="ltr">{id}</bdi>
+      <Toggle
+        checked={value.enabled}
+        disabled={busy}
+        onChange={(enabled) => change({ enabled })}
+        label="فعال برای چت"
+      />
+      <label>
+        نام نمایشی
+        <input
+          dir="auto"
+          placeholder={id}
+          disabled={busy}
+          maxLength={64}
+          value={value.name}
+          onChange={(e) => change({ name: e.target.value })}
+        />
+      </label>
+      <label>
+        نشان مدل
+        <input
+          dir="auto"
+          placeholder="مثلاً سریع یا پیشنهادی"
+          disabled={busy}
+          maxLength={20}
+          value={value.badge}
+          onChange={(e) => change({ badge: e.target.value })}
+        />
+      </label>
+      <button className="primary" disabled={busy}>
+        ذخیره مدل
+      </button>
+      {message && <span role="status">{message}</span>}
+    </form>
   );
 }

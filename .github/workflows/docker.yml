@@ -49,11 +49,22 @@ jobs:
 
       - name: Verify web, database and API through Compose
         run: |
-          cp .env.example .env
-          export BAO_VERSION=check
+          export BAO_VERSION=check BAO_PULL_POLICY=missing
+          export BAO_DIR="$RUNNER_TEMP/bao" BAO_SOURCE_DIR="$PWD"
           docker tag bao:check ghcr.io/web-elite/bao:check
+          bash install.sh <<< 'bao.example.com'
+          cd "$BAO_DIR"
           trap 'docker compose logs --tail 40; docker compose down' EXIT
-          docker compose up -d --pull never --wait --wait-timeout 100
+          test "$(stat -c %a .env)" = 600
+          grep -Eq '^BAO_ADMIN_TOKEN=[a-f0-9]{64}$' .env
+          grep -Eq '^BAO_SETTINGS_KEY=.{44}$' .env
+          grep -Fxq 'BAO_ORIGINS=https://bao.example.com' .env
+          docker compose exec -T caddy caddy validate --config /etc/caddy/Caddyfile
+          sha256sum .env > "$RUNNER_TEMP/env.sha256"
+          docker compose exec -T bao touch /data/keep-on-update
+          ./update.sh
+          sha256sum -c "$RUNNER_TEMP/env.sha256"
+          docker compose exec -T bao test -f /data/keep-on-update
           curl -fsS http://127.0.0.1:8080/admin | grep -q 'id="root"'
           curl -fsS http://127.0.0.1:8080/api/v1/auth/options | grep -q '"google"'
           docker compose exec -T bao test -s /data/bao.sqlite

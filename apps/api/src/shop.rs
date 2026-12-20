@@ -4,11 +4,13 @@ pub struct Route {
     pub key: String,
     pub models: Vec<String>,
     pub omni: bool,
+    pub settings: HashMap<String, models::Preference>,
 }
 pub async fn route(s: &App) -> Result<Route> {
     let c = integrations::load(s, "omni").await?;
-    Ok(if c.enabled {
+    let mut route = if c.enabled {
         Route {
+            settings: HashMap::new(),
             models: provider::discover(s, &c, false).await.unwrap_or_default(),
             url: c.redirect,
             key: c.secret,
@@ -17,12 +19,19 @@ pub async fn route(s: &App) -> Result<Route> {
         }
     } else {
         Route {
+            settings: HashMap::new(),
             url: s.url.clone(),
             key: s.key.clone(),
             models: s.models.clone(),
             omni: false,
         }
-    })
+    };
+    route.settings = models::preferences(s, &route.url, &route.models).await?;
+    route
+        .models
+        .retain(|id| route.settings.get(id).is_none_or(|p| p.enabled));
+    route.settings.retain(|_, p| p.enabled);
+    Ok(route)
 }
 #[derive(Serialize, Deserialize)]
 pub struct Catalog {

@@ -1,3 +1,4 @@
+import type { Profile } from "./api";
 import { Picker } from "./Picker";
 import { useRef } from "react";
 import { ArrowUp, Square, ImagePlus, X } from "lucide-react";
@@ -13,6 +14,7 @@ export default function Composer({
   stop,
   report,
   models,
+  modelSettings,
   model,
   choose,
 }: {
@@ -24,6 +26,7 @@ export default function Composer({
   stop?: () => void;
   report: (e: Error) => void;
   models: string[];
+  modelSettings: Profile["modelSettings"];
   model: string;
   choose: (m: string) => void;
 }) {
@@ -117,7 +120,11 @@ export default function Composer({
                 value={model}
                 dir="ltr"
                 onChange={choose}
-                options={models.map((m) => [m, m])}
+                options={models.map((m) => [
+                  m,
+                  modelSettings?.[m]?.name || m,
+                  modelSettings?.[m]?.badge,
+                ])}
               />
             )}
           </div>

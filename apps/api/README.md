@@ -38,3 +38,14 @@ The standalone /admin page accepts the administrator token without an end-user s
 Set payment instructions to open sales. Clear them to pause sales. Prices are in toman and sample values are editable. Verify each payment and its unique reference against the merchant account before approving. There is no automated bank settlement. Approval unlocks the selected outfit or extends the subscription from its current expiry. Submitted orders retain their quoted price and duration. Account deletion removes order and entitlement records.
 
 Free chat defaults to 60 active minutes per Tehran day. Each accepted model request opens a 60-second interval, overlapping time counts once. An upstream failure after admission still counts. Paid users bypass the time limit. BAO_DAILY_LIMIT is a separate UTC request guard (default 1000). The admin catalog sets the per-response token ceiling.
+
+### Model presentation and availability
+
+The admin panel lists all discovered models, including disabled ones.
+GET /api/v1/admin/models returns models, source and settings. POST to the same
+admin endpoint with {source,id,settings:{enabled,name,badge}} to save one model.
+Preferences follow the source URL and original model ID across synchronizations.
+New models are enabled by default. Clear the name or badge to restore the
+original ID or remove the badge. Names are limited to 64 characters and badges
+to 20. The user endpoints return only enabled IDs and their modelSettings.
+Clients refresh on focus or within a minute. Requests always use the original ID.

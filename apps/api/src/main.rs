@@ -20,6 +20,7 @@ mod chat;
 mod data;
 mod identity;
 mod integrations;
+mod models;
 mod policy;
 mod provider;
 mod shop;
@@ -170,7 +171,7 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE]);
     let api = Router::new()
         .route("/auth/{action}", post(auth::login))
-        .route("/admin/models", get(integrations::models))
+        .route("/admin/models", get(models::list).post(models::save))
         .route("/me/models", get(data::models))
         .route("/admin/status", get(integrations::status))
         .route("/admin/{provider}", post(integrations::save))

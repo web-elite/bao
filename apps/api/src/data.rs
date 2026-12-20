@@ -43,7 +43,7 @@ pub async fn settings(State(s): State<App>, u: User) -> Result {
         .await?;
     let route = shop::route(&s).await?;
     Ok(Json(
-        json!({"username":username,"settings":prefs(&s,&u.0).await?,"models":route.models,"ready":!route.key.is_empty()&&!route.models.is_empty()}),
+        json!({"username":username,"settings":prefs(&s,&u.0).await?,"models":route.models,"modelSettings":route.settings,"ready":!route.key.is_empty()&&!route.models.is_empty()}),
     ))
 }
 pub async fn save(State(s): State<App>, u: User, Json(v): Json<Value>) -> Result {
@@ -281,6 +281,6 @@ pub async fn export(State(s): State<App>, u: User) -> Result {
 pub async fn models(State(s): State<App>, _u: User) -> Result {
     let route = shop::route(&s).await?;
     Ok(Json(
-        json!({"models":route.models,"ready":!route.key.is_empty()&&!route.models.is_empty()}),
+        json!({"models":route.models,"modelSettings":route.settings,"ready":!route.key.is_empty()&&!route.models.is_empty()}),
     ))
 }

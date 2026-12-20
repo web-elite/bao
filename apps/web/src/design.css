@@ -1273,3 +1273,70 @@ button.bao-picker:is([data-state="open"], :hover, :focus-visible) {
     translate: 0 0;
   }
 }
+.models ul {
+  grid-template-columns: 1fr;
+  max-height: min(65vh, 700px);
+}
+.models li {
+  min-width: 0;
+}
+.page .models .model-summary {
+  width: 100%;
+  margin: 0;
+  justify-content: space-between;
+  background: none;
+  text-align: start;
+  padding: 8px 0;
+}
+.model-summary span:first-child {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.model-summary [data-enabled] {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.model-summary [data-enabled="false"] {
+  color: var(--muted);
+}
+.model-editor {
+  border-top: 1px solid var(--stroke);
+  padding-block: 14px;
+}
+.model-editor bdi {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.model-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.model-label bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-label small,
+.model-summary small {
+  display: inline-block;
+  background: var(--brand);
+  color: var(--on-brand);
+  border-radius: 8px;
+  padding: 2px 6px;
+  font-size: 11px;
+  line-height: 1.55;
+  margin-inline-start: 5px;
+  max-width: 12em;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  vertical-align: middle;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bao-picker .model-label small {
+  max-width: 48%;
+}
+button.bao-picker.compact:has(.model-label) {
+  max-width: min(235px, 40vw);
+}
