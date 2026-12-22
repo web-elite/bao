@@ -167,7 +167,7 @@ export function Store({
               )}
             </p>
           )}
-          <div className="shelf">
+          <div className="shelf" data-plus={plus}>
             {entries.map((item) => {
               const order = data.orders.find((x) => x.item === item);
               const stock =

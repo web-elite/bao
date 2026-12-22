@@ -2,7 +2,6 @@ import { Recovery } from "./Access";
 import { Sessions } from "./Library";
 import { Picker } from "./Picker";
 import LatticeLoader from "./farsify/lattice-loader";
-import ProfileCard from "./farsify/profile-card";
 import { PageTitle, Toggle } from "./Surface";
 import { Character } from "./Character";
 import { Jalali } from "./Jalali";
@@ -88,36 +87,13 @@ export function Personal({
     return (
       <section className="page settings-page">
         <PageTitle kind="settings">{t("تنظیمات", "Settings")}</PageTitle>
-        <Sessions t={t} />
-        <Recovery t={t} create />
-        <div className="bao-profile">
-          <ProfileCard
-            className="bao-profile-card"
-            avatarUrl="/bao-assets/stickers/01-wave.webp"
-            miniAvatarUrl="/bao-assets/bao.webp"
-            name={p.name || username}
-            title={p.bio || t("همراه کوچک زندگی", "A small companion for life")}
-            handle={username}
-            status={t("همراه تو", "With you")}
-            statusColor="var(--accent)"
-            contactText=""
-            theme="light"
-            radius={20}
-            holo={0.35}
-            glare={0.3}
-            tiltStrength={7}
-            parallax={4}
-          />
-          <div className="bao-profile-copy">
-            <strong>
-              {t("زندگی با هم راحت‌تره.", "Life gets easier together.")}
-            </strong>
-            <p>
-              {t(
-                "این گوشه مال تو و بائوست. اسم، حال‌وهوای برنامه و بقیهٔ چیزها رو از همین‌جا تنظیم کن؛ بائو یاد می‌گیره چطور بهتر کنارت باشه.",
-                "This corner is yours and BAO’s. Pick your name, the app’s mood and the rest right here while BAO learns how to be better company.",
-              )}
-            </p>
+        <div className="account-line">
+          <Character pose="welcome" />
+          <div>
+            <strong>{p.name || username}</strong>
+            {p.name && p.name !== username && (
+              <small dir="auto">@{username}</small>
+            )}
           </div>
         </div>
         <form
@@ -216,6 +192,9 @@ export function Personal({
             {t("ذخیره", "Save")}
           </button>
         </form>
+        <h3 className="group-heading">{t("امنیت حساب", "Account security")}</h3>
+        <Sessions t={t} />
+        <Recovery t={t} create />{" "}
         <details className="integration">
           <summary>
             {t("نام کاربری و تغییر رمز", "Username and password")} ·{" "}
@@ -315,12 +294,17 @@ export function Personal({
         </>
       ) : (
         <>
-          <p>
-            {t(
-              "گفتگوها، عکس‌ها و یادداشت‌هات تا وقتی پاکشون نکنی توی حسابت می‌مونن. برای جواب دادن، پیام و عکست رو با بخشی از گفتگو و تنظیماتت برای پردازش به یه سرویس بیرون از بائو می‌فرستیم. اگه اون سرویس نسخه‌ای نگه داشته باشه، با پاک کردن اینجا از بین نمی‌ره.",
-              "Chats, images and notes stay on the server until deleted. Your message, image, recent context and preferences go to an external service. Deletion here does not erase copies held by that service.",
-            )}
-          </p>
+          <details className="privacy-info">
+            <summary>
+              {t("پیام‌هام کجا می‌مونن؟", "How are my messages stored?")}
+            </summary>
+            <p>
+              {t(
+                "گفتگوها، عکس‌ها و یادداشت‌هات تا وقتی پاکشون نکنی توی حسابت می‌مونن. برای جواب دادن، پیام و عکست رو با بخشی از گفتگو و تنظیماتت برای پردازش به یه سرویس بیرون از بائو می‌فرستیم. اگه اون سرویس نسخه‌ای نگه داشته باشه، با پاک کردن اینجا از بین نمی‌ره.",
+                "Chats, images and notes stay on the server until deleted. Your message, image, recent context and preferences go to an external service. Deletion here does not erase copies held by that service.",
+              )}
+            </p>
+          </details>
           <Toggle
             checked={p.memory}
             disabled={busy}

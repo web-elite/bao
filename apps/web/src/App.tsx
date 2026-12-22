@@ -1,3 +1,4 @@
+import ChatThread from "./ChatThread";
 import { useContent } from "./Desk";
 import { useDrafts } from "./drafts";
 import { Toggle } from "./Surface";
@@ -303,7 +304,7 @@ function Workspace({
   const [clock, tick] = useState(Date.now());
   const abort = useRef<AbortController | null>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
-  const scroller = useRef<HTMLElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const cid = path.match(/^\/chat\/([a-f0-9-]{36})$/)?.[1] || "";
   const [transient, track] = useState<Record<string, Chat>>({});
@@ -714,9 +715,9 @@ function Workspace({
             ))}
             value={nav.findIndex(([url]) => url === path)}
             onChange={(i) => go(nav[i][0])}
-            itemHeight={45}
-            radius={14}
-            fontSize={15}
+            itemHeight={42}
+            radius={10}
+            fontSize={14}
             dotColor="var(--accent)"
           />
         </nav>
@@ -867,16 +868,15 @@ function Workspace({
                 )}
               </div>
             )}
-            <section
-              ref={scroller}
-              onScroll={(e) => {
-                const el = e.currentTarget;
-                following.current =
-                  el.scrollHeight - el.scrollTop - el.clientHeight < 60;
-              }}
-              className={
-                "chat-area " + (rows.length ? "chat-active" : "chat-empty")
-              }
+            <ChatThread
+              key={"thread-" + cid}
+              scrollRef={scroller}
+              following={following}
+              rows={rows}
+              running={!!active && active === cid}
+              cancel={() => abort.current?.abort()}
+              submit={(text) => send(undefined, undefined, text)}
+              label={t("آخرین پیام", "Latest message")}
             >
               {cid && !turns[cid] && unavailable === cid ? (
                 <button
@@ -1271,7 +1271,7 @@ function Workspace({
                   ))}
                 </div>
               )}
-            </section>
+            </ChatThread>
             <Composer
               inputRef={composer}
               key={cid}

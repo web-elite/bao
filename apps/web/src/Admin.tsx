@@ -1,3 +1,4 @@
+import { Picker } from "./Picker";
 import { Fragment } from "react";
 import { Tickets, Publishing } from "./Desk";
 import { Capabilities, Traces } from "./Brain";
@@ -411,7 +412,18 @@ export function Admin({ t, en }: { t: Translate; en: boolean }) {
           ) : (
             <>
               {" "}
-              <div className="admin-metrics">
+              <div className="mobile-admin">
+                <Picker
+                  label={t("بخش مدیریت", "Admin section")}
+                  value={tab}
+                  options={menu.map(([id, label]) => [id, label])}
+                  onChange={(value) => {
+                    go(value);
+                    window.scrollTo(0, 0);
+                  }}
+                />
+              </div>
+              <div className="admin-metrics" data-overview={tab === "home"}>
                 {(
                   [
                     [UsersRound, t("کاربران", "Accounts"), data.users],

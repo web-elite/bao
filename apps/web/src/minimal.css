@@ -1,0 +1,477 @@
+/* Shared workspace rhythm. Theme colors stay in tokens.css. */
+.app-shell,
+.standalone,
+.auth {
+  --control: 12px;
+  --panel: 18px;
+}
+.app-shell {
+  padding: 0;
+}
+.app-shell .main-panel {
+  border: 0;
+  border-radius: 0;
+  background: var(--canvas);
+}
+.app-shell .sidebar {
+  padding: 16px 12px max(12px, env(safe-area-inset-bottom));
+  border-inline-end: 1px solid var(--line);
+  background: var(--side);
+  flex-basis: 260px;
+  overscroll-behavior: contain;
+}
+.sidebar .sidebar-top {
+  padding: 0 10px 14px;
+}
+.sidebar .brand {
+  font-size: 21px;
+}
+.sidebar .new-chat-button {
+  background: var(--selected);
+  color: var(--ink);
+  box-shadow: none;
+  border: 0;
+  justify-content: flex-start;
+  border-radius: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.sidebar .new-chat-button:hover {
+  background: var(--paper);
+}
+.sidebar nav {
+  padding: 10px 0;
+}
+.sidebar .section-heading {
+  margin: 16px 12px 6px;
+  font-size: 12px;
+}
+.sidebar .conversation-link,
+.sidebar .profile-button {
+  font-size: 14px;
+}
+.main-panel .topbar {
+  background: transparent;
+  border: 0;
+  min-height: 56px;
+  padding: 8px 18px;
+}
+.topbar .breadcrumb h1 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.bao-thread {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.fresh .bao-thread {
+  flex: 0 1 auto;
+  margin-top: auto;
+}
+.bao-thread .latest-turn {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--stroke);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  box-shadow: 0 2px 6px var(--shadow);
+}
+.latest-turn:disabled {
+  display: none;
+}
+.main-panel .messages-wrap,
+.main-panel .composer-area {
+  max-width: 780px;
+}
+.main-panel .assistant-bubble {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding-inline: 0;
+  line-height: 2;
+}
+.main-panel .user-bubble {
+  background: var(--selected);
+  color: var(--ink);
+  border-radius: 20px;
+  box-shadow: none;
+  padding: 10px 16px;
+}
+.main-panel .composer {
+  padding: 12px 14px;
+  border: 1px solid var(--stroke);
+  box-shadow: 0 3px 14px var(--shadow);
+  border-radius: 24px;
+}
+.main-panel .composer:focus-within {
+  border-color: var(--accent);
+}
+.composer .send-button {
+  border-radius: 50%;
+}
+.main-panel .composer-caption {
+  font-size: 12px;
+}
+.app-shell .page {
+  padding: 20px clamp(18px, 4vw, 40px) max(64px, env(safe-area-inset-bottom));
+  scroll-padding: 22px;
+}
+.page .page-title {
+  margin: 0 0 18px;
+}
+.page .page-title > span {
+  display: none;
+}
+.page .page-title h2,
+.page h2 {
+  font-size: 22px;
+  font-weight: 700;
+}
+.page h3 {
+  font-size: 16px;
+  line-height: 1.75;
+}
+.page p,
+.page label {
+  font-size: 14px;
+}
+.page form {
+  gap: 16px;
+}
+.page :is(.integration, .bao-stack, .surface),
+.console .admin-links,
+.console .admin-activity {
+  box-shadow: none;
+  border-radius: 14px;
+  border-color: var(--line);
+}
+.page :is(.bao-stack, .integration) :is(.bao-stack, .integration) {
+  border: 0;
+  border-block-start: 1px solid var(--line);
+  background: transparent;
+  border-radius: 0;
+  padding-inline: 0;
+}
+.page .bao-tools {
+  gap: 6px;
+}
+.page .bao-tools button:not(.primary) {
+  font-size: 13px;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.page .account-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-block: 10px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.account-line small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.settings-page .group-heading {
+  margin-block: 36px 12px;
+}
+.settings-page .theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.settings-page .theme-option {
+  font-size: 13px;
+  min-height: 48px;
+  box-shadow: none;
+  padding: 8px;
+  border-radius: 12px;
+}
+.settings-page .theme-picker legend {
+  margin-bottom: 10px;
+}
+.page .offer .display-case {
+  background: none;
+  box-shadow: none;
+}
+.page .offer {
+  padding: 18px;
+}
+.standalone .console {
+  gap: 18px 26px;
+  padding-top: 22px;
+}
+.console .admin-title {
+  padding-bottom: 14px;
+}
+.console .admin-links {
+  background: var(--side);
+  padding: 8px;
+  gap: 3px;
+}
+.console .admin-links button {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 10px;
+}
+.console .admin-links button[aria-current] {
+  background: var(--selected);
+  color: var(--ink);
+}
+.console .integration {
+  padding: 20px;
+}
+.console .admin-metrics[data-overview="false"],
+.mobile-admin {
+  display: none;
+}
+.console .console-body {
+  grid-row: 3;
+}
+.auth .credentials {
+  box-shadow: none;
+  max-width: 400px;
+}
+.auth .scene {
+  box-shadow: none;
+  border-radius: 20px;
+}
+@media (max-width: 850px) {
+  .standalone .console {
+    padding: 16px;
+    gap: 14px;
+  }
+  .console .admin-links {
+    display: none;
+  }
+  .console .mobile-admin {
+    display: block;
+    position: sticky;
+    top: 0;
+    padding-block: 6px;
+    background: var(--canvas);
+    z-index: 5;
+    width: 100%;
+  }
+  .mobile-admin .bao-picker {
+    width: 100%;
+  }
+  .console .integration {
+    padding: 14px;
+  }
+  .console .admin-metrics {
+    gap: 8px;
+  }
+  .console .admin-metrics .stat-panel {
+    padding: 10px;
+  }
+  .console .admin-metrics svg {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .app-shell .sidebar {
+    width: min(84vw, 300px);
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+  .sidebar .sidebar-bottom {
+    margin-top: auto;
+  }
+  .main-panel .topbar {
+    padding: 6px 10px;
+    min-height: 54px;
+  }
+  .main-panel .topbar button,
+  .composer .actions button,
+  .composer .attach {
+    min-width: 42px;
+    min-height: 42px;
+  }
+  .app-shell .page {
+    padding: 12px 16px max(48px, env(safe-area-inset-bottom));
+  }
+  .main-panel .page-title {
+    display: none;
+  }
+  .main-panel .composer-area {
+    padding-inline: 10px;
+  }
+  .main-panel .composer {
+    padding: 8px 10px;
+    border-radius: 21px;
+  }
+  .main-panel .messages-wrap {
+    padding-inline: 14px;
+  }
+  .main-panel .assistant-row {
+    gap: 8px;
+  }
+  .main-panel .assistant-row .avatar {
+    width: 34px;
+    height: 34px;
+  }
+  .main-panel .message-body {
+    min-width: 0;
+  }
+  .page .settings-page,
+  .page form,
+  .page label,
+  .page fieldset,
+  .console-body,
+  .page .integration {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .settings-page .theme-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .page :is(input, textarea),
+  .composer textarea,
+  .credentials input {
+    font-size: 16px;
+  }
+  .page .shelf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page .bao-stack {
+    padding: 14px;
+  }
+  .page .bao-tools {
+    max-width: 100%;
+  }
+  .page summary {
+    min-height: 42px;
+    line-height: 2;
+  }
+  .page .bao-picker {
+    max-width: 100%;
+  }
+}
+.main-panel .page.bao-space {
+  grid-auto-rows: max-content;
+}
+.main-panel .bao-space .bao-room button:not(.primary) {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+.main-panel .bao-room h2 {
+  color: inherit;
+  margin: 0;
+}
+.main-panel .bao-space .home-nav {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-block: 4px;
+  justify-content: start;
+}
+.main-panel .home-nav button:not(.primary) {
+  flex: none;
+  margin: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+.main-panel .home-nav button[aria-pressed="true"]:not(.primary) {
+  color: var(--ink);
+  border-color: var(--brand);
+}
+.main-panel .page .squish-switch-root,
+.main-panel .page:not(.market) > form,
+.page.settings-page details {
+  border: none;
+  background: none;
+  box-shadow: none;
+  padding: 8px 0;
+  border-radius: 0;
+}
+.main-panel .page .squish-switch-root {
+  margin: 4px 0;
+  min-height: 44px;
+}
+.main-panel .settings-page details,
+.privacy-info {
+  border-block-end: 1px solid var(--line);
+  padding-block: 12px;
+}
+.privacy-info summary {
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.market .shelf .display-case.plus {
+  min-height: 56px;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .bao-space > header.bao-tools h2 {
+    display: none;
+  }
+  .main-panel .bao-space > header.bao-tools button.primary {
+    width: auto;
+    font-size: 13px;
+    color: var(--accent);
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    min-height: 36px;
+    margin: 0;
+  }
+  .main-panel .market .shelf[data-plus="false"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .page .shelf[data-plus="false"] .offer {
+    padding: 10px;
+    min-width: 0;
+  }
+  .shelf[data-plus="false"] .display-case {
+    min-height: 0;
+    margin: 0;
+  }
+  .shelf[data-plus="false"] .offer :is(h3, p, form) {
+    margin-inline: 0;
+  }
+  .shelf[data-plus="false"] .offer :is(button, input) {
+    max-width: 100%;
+  }
+}
+
+.message-body .turn-tools,
+.message-body .actions {
+  display: inline-flex;
+  gap: 0;
+  align-items: center;
+  margin: 4px 0;
+  vertical-align: middle;
+}
+.message-body .turn-tools button,
+.message-body .actions button {
+  min-height: 36px;
+  min-width: 32px;
+  background: transparent;
+  color: var(--muted);
+  padding: 6px;
+  border-radius: 8px;
+}
+.message-body
+  :is(.turn-tools, .actions)
+  button:is(:hover, [aria-pressed="true"]) {
+  background: var(--selected);
+  color: var(--ink);
+}

@@ -74,7 +74,7 @@ export default function Space(props: Props) {
           {t("برگشت به چت", "Back to chat")}
         </button>
       </header>
-      <div className="bao-tools">
+      <div className="bao-tools home-nav">
         {[
           ["home", t("خونه", "Home")],
           ["tone", t("لحن بائو", "Personality")],
@@ -83,7 +83,17 @@ export default function Space(props: Props) {
           ["plan", t("کارگاه", "Workshop")],
           ["desk", t("پشتیبانی", "Support")],
         ].map(([k, label]) => (
-          <button key={k} aria-pressed={tab === k} onClick={() => open(k)}>
+          <button
+            key={k}
+            aria-pressed={tab === k}
+            onClick={(event) => {
+              open(k);
+              event.currentTarget.scrollIntoView({
+                block: "nearest",
+                inline: "nearest",
+              });
+            }}
+          >
             {label}
           </button>
         ))}

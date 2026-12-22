@@ -3,7 +3,7 @@ import { api, type Chat, type Turn, errorText } from "./api";
 import { Picker } from "./Picker";
 import { Toggle } from "./Surface";
 import type { Translate } from "./Personal";
-import { Star, Share2, Reply, GitBranch } from "lucide-react";
+import { RefreshCw, Star, Share2, Reply, GitBranch } from "lucide-react";
 type Actions = {
   t: Translate;
   report: (e: unknown) => void;
@@ -180,28 +180,43 @@ export function Tools({
   }
   return (
     <>
-      <div className="bao-tools">
+      <div className="bao-tools turn-tools">
         <button
+          title={t("محبوب", "Favorite")}
           onClick={() => star().catch(report)}
           aria-label={t("محبوب", "Favorite")}
           aria-pressed={starred}
         >
           <Star size={16} fill={starred ? "currentColor" : "none"} />
         </button>
-        <button onClick={reply}>
+        <button
+          onClick={reply}
+          aria-label={t("نقل‌قول", "Quote")}
+          title={t("نقل‌قول", "Quote")}
+        >
           <Reply size={16} />
-          {t("نقل‌قول", "Quote")}
         </button>
-        <button onClick={() => branch().catch(report)}>
+        <button
+          onClick={() => branch().catch(report)}
+          aria-label={t("ویرایش در شاخهٔ تازه", "Edit in new branch")}
+          title={t("ویرایش در شاخهٔ تازه", "Edit in new branch")}
+        >
           <GitBranch size={16} />
-          {t("ویرایش در شاخهٔ تازه", "Edit in new branch")}
         </button>
-        <button onClick={() => branch(true).catch(report)}>
-          {t("پاسخ تازه در شاخهٔ جدید", "Regenerate in new branch")}
+        <button
+          onClick={() => branch(true).catch(report)}
+          aria-label={t("پاسخ تازه در شاخهٔ جدید", "Regenerate in new branch")}
+          title={t("پاسخ تازه در شاخهٔ جدید", "Regenerate in new branch")}
+        >
+          <RefreshCw size={16} />
         </button>
-        <button aria-expanded={preview} onClick={() => open(!preview)}>
+        <button
+          aria-expanded={preview}
+          onClick={() => open(!preview)}
+          aria-label={t("اشتراک پاسخ", "Share answer")}
+          title={t("اشتراک پاسخ", "Share answer")}
+        >
           <Share2 size={16} />
-          {t("اشتراک پاسخ", "Share answer")}
         </button>
       </div>
       {preview && (
@@ -322,16 +337,81 @@ export function Sessions({ t }: { t: Translate }) {
   );
 }
 
-export function Remember({turn,t,report,refresh}:{turn:Turn;t:Translate;report:Actions["report"];refresh:()=>Promise<void>}){
-const candidate=turn.prompt.split(/[.!؟\n]/).find(s=>/دوست دارم|دوست ندارم|ترجیح می|علاقه دارم|i prefer|i like/i.test(s))?.trim()
-const [hidden,hide]=useState(false),[busy,lock]=useState(false)
-if(!candidate||hidden||candidate.length>420||turn.image||turn.file)return null
-async function store(form:HTMLFormElement){lock(true);try{
- const note=String(new FormData(form).get("note")||"").trim()
- if(!note)return
- await api("/records","POST",{kind:"memory",content:"[از گفتگو · "+new Date(turn.created).toLocaleDateString("fa")+"] "+note})
- hide(true);await refresh()
-}catch(e){report(e)}finally{lock(false)}}
-return <details className="bao-stack"><summary>{t("این ترجیح رو به خاطر بسپارم؟","Remember this preference?")}</summary><form onSubmit={e=>{e.preventDefault();void store(e.currentTarget)}}><small>{t("فقط با تأییدت این متن جدا از چت ذخیره می‌شه. برای حذفش برو به حافظه.","Only saved after approval. Remove separately in Memory.")}</small>
-<input name="note" defaultValue={candidate} maxLength={420} required aria-label={t("پیش‌نمایش خاطره","Memory preview")}/><div className="bao-tools"><button disabled={busy}>{t("با اجازهٔ من ذخیره کن","Save with my consent")}</button><button type="button" disabled={busy} onClick={()=>hide(true)}>{t("نه، ممنون","No thanks")}</button></div></form></details>
+export function Remember({
+  turn,
+  t,
+  report,
+  refresh,
+}: {
+  turn: Turn;
+  t: Translate;
+  report: Actions["report"];
+  refresh: () => Promise<void>;
+}) {
+  const candidate = turn.prompt
+    .split(/[.!؟\n]/)
+    .find((s) =>
+      /دوست دارم|دوست ندارم|ترجیح می|علاقه دارم|i prefer|i like/i.test(s),
+    )
+    ?.trim();
+  const [hidden, hide] = useState(false),
+    [busy, lock] = useState(false);
+  if (!candidate || hidden || candidate.length > 420 || turn.image || turn.file)
+    return null;
+  async function store(form: HTMLFormElement) {
+    lock(true);
+    try {
+      const note = String(new FormData(form).get("note") || "").trim();
+      if (!note) return;
+      await api("/records", "POST", {
+        kind: "memory",
+        content:
+          "[از گفتگو · " +
+          new Date(turn.created).toLocaleDateString("fa") +
+          "] " +
+          note,
+      });
+      hide(true);
+      await refresh();
+    } catch (e) {
+      report(e);
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <details className="bao-stack">
+      <summary>
+        {t("این ترجیح رو به خاطر بسپارم؟", "Remember this preference?")}
+      </summary>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void store(e.currentTarget);
+        }}
+      >
+        <small>
+          {t(
+            "فقط با تأییدت این متن جدا از چت ذخیره می‌شه. برای حذفش برو به حافظه.",
+            "Only saved after approval. Remove separately in Memory.",
+          )}
+        </small>
+        <input
+          name="note"
+          defaultValue={candidate}
+          maxLength={420}
+          required
+          aria-label={t("پیش‌نمایش خاطره", "Memory preview")}
+        />
+        <div className="bao-tools">
+          <button disabled={busy}>
+            {t("با اجازهٔ من ذخیره کن", "Save with my consent")}
+          </button>
+          <button type="button" disabled={busy} onClick={() => hide(true)}>
+            {t("نه، ممنون", "No thanks")}
+          </button>
+        </div>
+      </form>
+    </details>
+  );
 }
