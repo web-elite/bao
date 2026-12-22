@@ -952,7 +952,7 @@ button.bao-picker:is([data-state="open"], :hover, :focus-visible) {
   background: var(--soft);
 }
 /* Farsify toast stack, restyled for BAO's calm warm surfaces. */
-.bao-toasts {
+.app-shell .bao-toasts {
   position: fixed;
   z-index: 60;
   top: 78px;
@@ -1132,7 +1132,7 @@ button.bao-picker:is([data-state="open"], :hover, :focus-visible) {
   }
 }
 @media (max-width: 760px) {
-  .bao-toasts {
+  .app-shell .bao-toasts {
     top: 66px;
   }
 }
