@@ -1,3 +1,4 @@
+import ProfileCard from "./farsify/profile-card";
 import { Recovery } from "./Access";
 import { Sessions } from "./Library";
 import { Picker } from "./Picker";
@@ -87,15 +88,24 @@ export function Personal({
     return (
       <section className="page settings-page">
         <PageTitle kind="settings">{t("تنظیمات", "Settings")}</PageTitle>
-        <div className="account-line">
-          <Character pose="welcome" />
-          <div>
-            <strong>{p.name || username}</strong>
-            {p.name && p.name !== username && (
-              <small dir="auto">@{username}</small>
-            )}
-          </div>
-        </div>
+        <ProfileCard
+          className="bao-id"
+          avatarUrl="/bao-assets/stickers/01-wave.webp"
+          name={p.name || username}
+          title={p.name ? "@" + username : t("حساب من", "My account")}
+          showUserInfo={false}
+          theme={
+            document.documentElement.classList.contains("dark")
+              ? "dark"
+              : "light"
+          }
+          radius={20}
+          autoPreview={false}
+          enableMobileTilt={false}
+          tiltStrength={4}
+          glare={0.28}
+          holo={0.28}
+        />
         <form
           onSubmit={(e) => {
             e.preventDefault();

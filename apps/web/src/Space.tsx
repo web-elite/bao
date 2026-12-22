@@ -1,3 +1,4 @@
+import ElasticSlider from "./farsify/elastic-slider";
 import { Tickets, useContent } from "./Desk";
 import { useEffect, useRef, useState } from "react";
 import { api, type Entry, type Settings } from "./api";
@@ -302,15 +303,15 @@ function Tone({ p, save, report }: Props) {
       {["شوخ‌طبعی", "صمیمیت", "جزئیات", "ایموجی", "صراحت"].map((k, i) => (
         <label key={k}>
           {k} · {values[i].toLocaleString("fa")}
-          <input
-            type="range"
-            min={0}
-            max={5}
+          <ElasticSlider
+            ariaLabel={k}
+            startingValue={0}
+            maxValue={5}
+            isStepped
+            stepSize={1}
             value={values[i]}
-            onChange={(e) =>
-              change(
-                values.map((v, j) => (j === i ? Number(e.target.value) : v)),
-              )
+            onChange={(next) =>
+              change(values.map((v, j) => (j === i ? next : v)))
             }
           />
         </label>

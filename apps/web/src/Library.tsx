@@ -1,9 +1,10 @@
+import PulseHeart from "./farsify/pulse-heart";
 import { useEffect, useState } from "react";
 import { api, type Chat, type Turn, errorText } from "./api";
 import { Picker } from "./Picker";
 import { Toggle } from "./Surface";
 import type { Translate } from "./Personal";
-import { RefreshCw, Star, Share2, Reply, GitBranch } from "lucide-react";
+import { RefreshCw, Share2, Reply, GitBranch } from "lucide-react";
 type Actions = {
   t: Translate;
   report: (e: unknown) => void;
@@ -181,14 +182,17 @@ export function Tools({
   return (
     <>
       <div className="bao-tools turn-tools">
-        <button
-          title={t("محبوب", "Favorite")}
-          onClick={() => star().catch(report)}
-          aria-label={t("محبوب", "Favorite")}
-          aria-pressed={starred}
-        >
-          <Star size={16} fill={starred ? "currentColor" : "none"} />
-        </button>
+        <PulseHeart
+          icon="star"
+          showCount={false}
+          size={34}
+          liked={starred}
+          label={t("محبوب", "Favorite")}
+          idleColor="var(--muted)"
+          likedColor="var(--brand)"
+          pillColor="transparent"
+          onChange={() => star().catch(report)}
+        />
         <button
           onClick={reply}
           aria-label={t("نقل‌قول", "Quote")}

@@ -434,10 +434,16 @@ test("home scenes, eight presets, Persian capsule and planner types", async ({
   ]) {
     await choose("حالت گفتگو", mode);
     await page.getByRole("slider").nth(1).press("Home");
-    await expect(page.getByRole("slider").nth(1)).toHaveValue("0");
+    await expect(page.getByRole("slider").nth(1)).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
   }
   await click("پیش‌فرض این حالت");
-  await expect(page.getByRole("slider").nth(1)).toHaveValue("3");
+  await expect(page.getByRole("slider").nth(1)).toHaveAttribute(
+    "aria-valuenow",
+    "3",
+  );
   await click("ذخیره لحن");
   await expect(page.getByText("لحن ذخیره شد.")).toBeVisible();
   await click("نامه به آینده");
