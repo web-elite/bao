@@ -1,6 +1,4 @@
 import { readAttachment } from "./attachments";
-import type { Profile } from "./api";
-import { Picker } from "./Picker";
 import { useRef, useState, useEffect } from "react";
 import { ArrowUp, Square, ImagePlus, X } from "lucide-react";
 import type { Translate } from "./Personal";
@@ -14,10 +12,6 @@ export default function Composer({
   send,
   stop,
   report,
-  models,
-  modelSettings,
-  model,
-  choose,
 }: {
   t: Translate;
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
@@ -26,10 +20,6 @@ export default function Composer({
   send: () => void;
   stop?: () => void;
   report: (e: Error) => void;
-  models: string[];
-  modelSettings: Profile["modelSettings"];
-  model: string;
-  choose: (m: string) => void;
 }) {
   const latest = useRef(draft);
   latest.current = draft;
@@ -158,23 +148,6 @@ export default function Composer({
                 })
               }
             />
-            {models.length > 0 && (
-              <Picker
-                compact
-                label={t("مدل", "Model")}
-                value={model}
-                dir="ltr"
-                onChange={choose}
-                options={[
-                  ["@bao", t("انتخاب هوشمند بائو", "BAO Smart")],
-                  ...models.map((m): [string, string, string?] => [
-                    m,
-                    modelSettings?.[m]?.name || m,
-                    modelSettings?.[m]?.badge,
-                  ]),
-                ]}
-              />
-            )}
           </div>
           <span className="keyboard-hint">
             {t("Shift + Enter برای خط جدید", "Shift + Enter for a new line")}
@@ -208,8 +181,8 @@ export default function Composer({
       </form>
       <div className="composer-caption">
         {t(
-          "من هوش مصنوعی‌ام و ممکنه اشتباه کنم. جای متخصص یا کمک فوری رو نمی‌گیرم.",
-          "BAO is AI and may make mistakes. It cannot replace professional or emergency help.",
+          "ممکنه اشتباه کنم. جای متخصص یا کمک فوری رو نمی‌گیرم.",
+          "BAO can make mistakes. It cannot replace professional or emergency help.",
         )}
       </div>
     </footer>

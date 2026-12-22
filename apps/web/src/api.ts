@@ -183,12 +183,12 @@ export function errorText(e: unknown, en: boolean) {
       "Choose an image, text PDF or TXT up to 1.5 MB.",
     ],
     model_budget: [
-      "ظرفیت این مدل پر شده. یه مدل دیگه رو امتحان کن.",
-      "Model budget reached. Try another model.",
+      "فعلاً نمی‌تونم جواب بدم. کمی بعد دوباره امتحان کن.",
+      "I can’t reply right now. Try again later.",
     ],
     no_model: [
-      "مدل در دسترس و سازگار با این پیام و اشتراکت پیدا نشد.",
-      "No eligible model for this plan and input.",
+      "الان نمی‌تونم به این پیام جواب بدم. اگه فایلی فرستادی، یه بار هم فقط با متن امتحان کن.",
+      "I can’t answer this right now. If you attached a file, try text only.",
     ],
     free_time_over: [
       "وقت رایگان امروزت تموم شد. برای ادامه اشتراک بگیر.",
@@ -226,7 +226,7 @@ export function errorText(e: unknown, en: boolean) {
     ],
     provider_unconfigured: [
       "هنوز وصل نیستم. بعداً می‌تونی پیامت رو دوباره بفرستی.",
-      "AI is not configured. You can retry this message.",
+      "I can’t reply right now. You can retry later.",
     ],
     limit_exceeded: [
       "به سقف درخواست رسیدی. بعداً دوباره امتحان کن.",

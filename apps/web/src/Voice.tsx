@@ -80,7 +80,7 @@ export function Voice({
       set("idle");
       say(
         t(
-          "مدل آماده نشد. اینترنت و فضای خالی مرورگرت رو چک کن.",
+          "تبدیل صدا به متن آماده نشد. اینترنت و فضای خالی مرورگرت رو چک کن.",
           "Check your connection and browser storage.",
         ),
       );
@@ -234,7 +234,7 @@ export function Voice({
               </label>
               {phase === "idle" && (
                 <button type="button" onClick={prepare}>
-                  {t("آماده‌سازی TinyASR", "Prepare TinyASR")}
+                  {t("آماده‌سازی تایپ صوتی", "Set up voice typing")}
                 </button>
               )}
               <small>
@@ -298,12 +298,12 @@ export function Voice({
                 }
               }}
             >
-              {t("حذف دانلودهای TinyASR", "Remove TinyASR downloads")}
+              {t("حذف فایل‌های تایپ صوتی", "Remove voice typing downloads")}
             </button>
           )}
           <span role="status">
             {phase === "loading"
-              ? t("دارم مدل رو آماده می‌کنم…", "Loading…")
+              ? t("دارم تبدیل صدا به متن رو آماده می‌کنم…", "Loading…")
               : phase === "asking"
                 ? t("منتظر اجازهٔ میکروفونم…", "Waiting for permission…")
                 : phase === "recording"

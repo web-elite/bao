@@ -363,18 +363,8 @@ test("shop approvals, profile, Jalali and routing", async ({ page }) => {
   await expect(page.getByText(/فعال تا/)).toBeVisible();
   await page.goto("/");
   const models = page.getByRole("combobox", { name: "مدل" });
-  await models.click();
-  await expect(page.getByRole("option")).toHaveText([
-    "انتخاب هوشمند بائو",
-    "fixture",
-    "fixture-two",
-  ]);
-  await page.keyboard.press("End");
-  await expect(page.getByRole("option", { name: "fixture-two" })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(models).toHaveText("fixture-two");
-  await models.click();
-  await page.getByRole("option", { name: "fixture", exact: true }).click();
+  await expect(page.locator("textarea")).toBeVisible();
+  await expect(models).toHaveCount(0);
   await page.goto("/admin?lang=en");
   await page.getByLabel("Admin token").fill("test-only-admin".repeat(3));
   await page.getByRole("button", { name: "Open admin" }).click();
@@ -383,7 +373,9 @@ test("shop approvals, profile, Jalali and routing", async ({ page }) => {
   const searchModels = page.getByLabel("جستجوی مدل");
   await searchModels.fill("fixture-two");
   await all.check();
-  await expect(page.locator(".model-scroll tbody input:checked")).toHaveCount(1);
+  await expect(page.locator(".model-scroll tbody input:checked")).toHaveCount(
+    1,
+  );
   await searchModels.clear();
   await expect(all).not.toBeChecked();
   await all.check();
@@ -420,13 +412,13 @@ test("shop approvals, profile, Jalali and routing", async ({ page }) => {
   );
   expect(rejected.status()).toBe(400);
   await page.goto("/");
-  await expect(models).toContainText("همراه من");
-  await expect(models.locator("small")).toHaveText("سریع");
-  await models.click();
-  await expect(page.getByRole("option")).toHaveCount(2);
-  await page.keyboard.press("Escape");
+  await expect(models).toHaveCount(0);
+  const request = page.waitForRequest(
+    (r) => r.method() === "POST" && r.url().endsWith("/messages"),
+  );
   await page.locator("textarea").fill("سلام");
   await page.locator("textarea").press("Enter");
+  expect((await request).postDataJSON().model).toBe("@bao");
   await expect(page.locator(".assistant-bubble")).toContainText("پایان");
   await page.goto("/admin?lang=en");
   await page.getByLabel("Admin token").fill("test-only-admin".repeat(3));

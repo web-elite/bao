@@ -426,8 +426,7 @@ function Notebook({ kind, entries, t, report }: Props & { kind: string }) {
       <article className="bao-stack">
         <h3>{letter ? "برای خودِ آینده‌ات" : "حال امروز من"}</h3>
         <small>
-          این نوشته‌ها روی سرور حساب تو ذخیره می‌شن و برای مدل چت فرستاده
-          نمی‌شن.
+          این نوشته‌ها توی حسابت می‌مونن و برای جواب دادن توی چت استفاده نمی‌شن.
         </small>
         {letter ? (
           <>

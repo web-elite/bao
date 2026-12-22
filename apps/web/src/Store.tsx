@@ -203,8 +203,8 @@ export function Store({
                     <p>
                       {c.days}{" "}
                       {t(
-                        "روز بدون سقف زمانی، با رعایت سقف تعداد پیام سرور",
-                        "days without a time limit. Server message limits apply.",
+                        "روز بدون محدودیت زمانی برای گپ زدن. سقف تعداد پیام‌ها همچنان هست.",
+                        "days without a time limit. Message limits still apply.",
                       )}
                     </p>
                   )}

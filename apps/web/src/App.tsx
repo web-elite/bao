@@ -277,12 +277,7 @@ function Workspace({
   const [active, start] = useState("");
   const [quotaMessage, setQuotaMessage] = useState("");
   const [failed, setFailed] = useState<Record<string, string>>({});
-  const [catalog, setCatalog] = useState({
-    models: profile.models,
-    modelSettings: profile.modelSettings,
-    ready: profile.ready,
-  });
-  const [model, choose] = useState(profile.models[0] || "");
+  const [ready, setReady] = useState(profile.ready);
   useEffect(() => {
     let live = true,
       pending = false;
@@ -290,11 +285,8 @@ function Workspace({
       if (document.hidden || pending) return;
       pending = true;
       try {
-        const next = await api<typeof catalog>("/me/models");
-        if (live) {
-          setCatalog(next);
-          choose((old) => old || next.models[0] || "");
-        }
+        const next = await api<{ ready: boolean }>("/me/models");
+        if (live) setReady(next.ready);
       } catch {
       } finally {
         pending = false;
@@ -375,7 +367,7 @@ function Workspace({
     const warn = () =>
       notify({
         type: "error",
-        title: t("پیش‌نویس روی سرور ذخیره نشد.", "Draft sync failed."),
+        title: t("پیش‌نویست ذخیره نشد.", "Draft sync failed."),
       });
     window.addEventListener("draft-error", warn);
     return () => window.removeEventListener("draft-error", warn);
@@ -456,15 +448,6 @@ function Workspace({
     setTurns((prev) => ({ ...prev, [chat]: fn(prev[chat] || []) }));
   const [interrupted, retain] = useState<Record<string, string>>({});
   async function send(retry?: Turn, branch?: { id: string; turn: Turn }) {
-    if (
-      catalog.ready &&
-      model &&
-      model !== "@bao" &&
-      !catalog.models.includes(model)
-    ) {
-      report(Error("no_model"));
-      return;
-    }
     if (
       (cid && !turns[cid]) ||
       abort.current ||
@@ -547,7 +530,7 @@ function Workspace({
           title,
           temporary: cid ? !!current?.expires : temporary,
         });
-      await stream(chat, msg, model, controller.signal, (text) => {
+      await stream(chat, msg, "@bao", controller.signal, (text) => {
         partial = text;
         update(text);
       });
@@ -851,27 +834,18 @@ function Workspace({
           <>
             {current?.expires || (!cid && temporary) ? (
               <small className="notice">
-                چت موقت از حافظه استفاده نمی‌کنه و بعد از ۲۴ ساعت از بائو حذف
-                می‌شه. سرویس مدل ممکنه پیام رو طبق سیاست خودش نگه داره.
+                {t(
+                  "چت موقت از حافظه استفاده نمی‌کنه و بعد از ۲۴ ساعت از بائو پاک می‌شه.",
+                  "Temporary chats skip memory and are removed from BAO after 24 hours.",
+                )}
               </small>
             ) : null}{" "}
             {site?.notice && <div className="notice">{site.notice}</div>}{" "}
-            {catalog.ready &&
-              model &&
-              model !== "@bao" &&
-              !catalog.models.includes(model) && (
-                <p role="alert" className="notice">
-                  {t(
-                    "مدلی که انتخاب کردی دیگه در دسترس نیست. لطفاً یه مدل دیگه انتخاب کن.",
-                    "Selected model unavailable. Choose another.",
-                  )}
-                </p>
-              )}{" "}
-            {!catalog.ready && (
+            {!ready && (
               <div className="notice disconnected">
                 {t(
-                  "هنوز به مدل وصل نیستم و فعلاً نمی‌تونم جواب بدم.",
-                  "AI responses are unavailable until a model is configured.",
+                  "فعلاً نمی‌تونم جواب بدم. یه کم دیگه دوباره امتحان کن.",
+                  "I can’t reply right now. Please try again later.",
                 )}
               </div>
             )}
@@ -1031,7 +1005,22 @@ function Workspace({
                           className="message-body"
                           data-streaming={active === cid && m.id === generating}
                         >
-{m.answer&&m.id===last?.id&&current&&!current.expires&&p.memory&&!active&&!entries.some(e=>e.kind==="memory"&&e.content.startsWith("[از گفتگو · ")&&m.prompt.includes(e.content.split("] ").slice(1).join("] ")))&&<Remember turn={m} {...{t,report,refresh}}/>}
+                          {m.answer &&
+                            m.id === last?.id &&
+                            current &&
+                            !current.expires &&
+                            p.memory &&
+                            !active &&
+                            !entries.some(
+                              (e) =>
+                                e.kind === "memory" &&
+                                e.content.startsWith("[از گفتگو · ") &&
+                                m.prompt.includes(
+                                  e.content.split("] ").slice(1).join("] "),
+                                ),
+                            ) && (
+                              <Remember turn={m} {...{ t, report, refresh }} />
+                            )}
                           {m.answer && (
                             <div
                               className="message-bubble assistant-bubble"
@@ -1270,9 +1259,7 @@ function Workspace({
             <Composer
               inputRef={composer}
               key={cid}
-              {...{ t, draft, model, choose, report }}
-              models={catalog.models}
-              modelSettings={catalog.modelSettings}
+              {...{ t, draft, report }}
               change={(value) => {
                 if (
                   !current?.expires &&

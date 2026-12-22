@@ -317,8 +317,8 @@ export function Personal({
         <>
           <p>
             {t(
-              "گفتگوها، عکس‌ها و یادداشت‌هات تا وقتی پاکشون نکنی روی سرور می‌مونن. برای جواب دادن، پیام و عکست رو با بخشی از گفتگو و تنظیماتت به سرویس هوش مصنوعی می‌فرستیم. اگه اون سرویس نسخه‌ای نگه داشته باشه، با پاک کردن اینجا از بین نمی‌ره.",
-              "Chats, images and notes stay on the server until deleted. Your message, image, recent context and preferences go to the AI provider. Deletion here does not erase provider copies.",
+              "گفتگوها، عکس‌ها و یادداشت‌هات تا وقتی پاکشون نکنی توی حسابت می‌مونن. برای جواب دادن، پیام و عکست رو با بخشی از گفتگو و تنظیماتت برای پردازش به یه سرویس بیرون از بائو می‌فرستیم. اگه اون سرویس نسخه‌ای نگه داشته باشه، با پاک کردن اینجا از بین نمی‌ره.",
+              "Chats, images and notes stay on the server until deleted. Your message, image, recent context and preferences go to an external service. Deletion here does not erase copies held by that service.",
             )}
           </p>
           <Toggle
@@ -377,7 +377,13 @@ export function Personal({
             {r.content}
           </strong>
           <small>
-            {!goals && (r.content.startsWith("[از گفتگو · ")?t("منبع · گفتگو با تأیید تو · ","Source · Approved in chat · "):t("منبع · خودت نوشتی · ", "Source · Added by you · "))}
+            {!goals &&
+              (r.content.startsWith("[از گفتگو · ")
+                ? t(
+                    "منبع · گفتگو با تأیید تو · ",
+                    "Source · Approved in chat · ",
+                  )
+                : t("منبع · خودت نوشتی · ", "Source · Added by you · "))}
             {showDate(r.created)}
           </small>
           {goals && (
