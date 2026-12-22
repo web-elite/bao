@@ -17,7 +17,7 @@ export default function Composer({
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
   draft: Draft;
   change: (d: Draft) => void;
-  send: () => void;
+  send: (speech?: string) => void;
   stop?: () => void;
   report: (e: Error) => void;
 }) {
@@ -138,20 +138,11 @@ export default function Composer({
             </label>
             <Voice
               t={t}
-              append={(text) =>
-                change({
-                  ...latest.current,
-                  prompt: [latest.current.prompt.trim(), text]
-                    .filter(Boolean)
-                    .join(" ")
-                    .slice(0, 6000),
-                })
-              }
+              disabled={!!stop || reading || !online}
+              onSpeech={send}
             />
           </div>
-          <span className="keyboard-hint">
-            {t("Shift + Enter برای خط جدید", "Shift + Enter for a new line")}
-          </span>
+
           {stop ? (
             <button
               type="button"
@@ -181,7 +172,7 @@ export default function Composer({
       </form>
       <div className="composer-caption">
         {t(
-          "ممکنه اشتباه کنم. جای متخصص یا کمک فوری رو نمی‌گیرم.",
+          "بائو ممکنه اشتباه کنه. برای تصمیم‌های مهم با متخصص مشورت کن.",
           "BAO can make mistakes. It cannot replace professional or emergency help.",
         )}
       </div>

@@ -346,6 +346,8 @@ function Workspace({
 
   const rows = turns[cid] || [];
   const draft = drafts[cid] || empty;
+  const latestDrafts = useRef(drafts);
+  latestDrafts.current = drafts;
   const report = (e: unknown) =>
     notify({ type: "error", title: errorText(e, en) });
   const saveDraft = useDrafts((values) =>
@@ -447,14 +449,19 @@ function Workspace({
   const modify = (chat: string, fn: (old: Turn[]) => Turn[]) =>
     setTurns((prev) => ({ ...prev, [chat]: fn(prev[chat] || []) }));
   const [interrupted, retain] = useState<Record<string, string>>({});
-  async function send(retry?: Turn, branch?: { id: string; turn: Turn }) {
+  async function send(
+    retry?: Turn,
+    branch?: { id: string; turn: Turn },
+    speech?: string,
+  ) {
+    const outgoing = speech ? { ...empty, prompt: speech } : draft;
     if (
       (cid && !turns[cid]) ||
       abort.current ||
       (!retry &&
         !branch &&
-        (!draft.prompt.trim() ||
-          (!!draft.excerpt && draft.prompt.length > 950)))
+        (!outgoing.prompt.trim() ||
+          (!!outgoing.excerpt && outgoing.prompt.length > 950)))
     )
       return;
     const controller = new AbortController();
@@ -469,11 +476,11 @@ function Workspace({
           feedback: 0,
         }
       : retry || {
-          ...draft,
-          prompt: draft.excerpt
-            ? draft.prompt + "\n\n[متن فایل]\n" + draft.excerpt
-            : draft.prompt,
-          file: !!draft.excerpt,
+          ...outgoing,
+          prompt: outgoing.excerpt
+            ? outgoing.prompt + "\n\n[متن فایل]\n" + outgoing.excerpt
+            : outgoing.prompt,
+          file: !!outgoing.excerpt,
           id: crypto.randomUUID(),
           created: Date.now(),
           answer: "",
@@ -487,9 +494,10 @@ function Workspace({
       modify(chat, (old) => [...old, msg]);
       go("/chat/" + chat);
     } else if (!retry) {
-      if (!current?.expires) saveDraft(cid, "");
+      if (!current?.expires && (!speech || !cid)) saveDraft(cid, "");
       modify(chat, (old) => [...old, msg]);
-      setDrafts((old) => ({ ...old, [cid]: empty }));
+      if (!speech) setDrafts((old) => ({ ...old, [cid]: empty }));
+      else if (!cid) setDrafts((old) => ({ ...old, "": empty, [chat]: draft }));
       if (!cid) {
         if (temporary) {
           track((old) => ({
@@ -530,6 +538,14 @@ function Workspace({
           title,
           temporary: cid ? !!current?.expires : temporary,
         });
+      if (
+        speech &&
+        !cid &&
+        !temporary &&
+        draft.prompt.trim() &&
+        (!latestDrafts.current[chat] || latestDrafts.current[chat] === draft)
+      )
+        saveDraft(chat, draft.prompt);
       await stream(chat, msg, "@bao", controller.signal, (text) => {
         partial = text;
         update(text);
@@ -749,22 +765,24 @@ function Workspace({
             </div>
           </div>
           <div className="actions">
-            <NotificationBell
-              className="reminder-bell"
-              count={dueList.length}
-              size={40}
-              color="orange"
-              badgeColor="var(--brand)"
-              ariaLabel={t("یادآوری‌ها", "Reminders")}
-              labels={{
-                idle: t("یادآوری‌ها", "Reminders"),
-                unread: t(
-                  "یادآوری‌ها، {count} رسیده",
-                  "Reminders, {count} due",
-                ),
-              }}
-              onClick={() => go("/goals")}
-            />
+            {dueList.length > 0 && (
+              <NotificationBell
+                className="reminder-bell"
+                count={dueList.length}
+                size={40}
+                color="orange"
+                badgeColor="var(--brand)"
+                ariaLabel={t("یادآوری‌ها", "Reminders")}
+                labels={{
+                  idle: t("یادآوری‌ها", "Reminders"),
+                  unread: t(
+                    "یادآوری‌ها، {count} رسیده",
+                    "Reminders, {count} due",
+                  ),
+                }}
+                onClick={() => go("/goals")}
+              />
+            )}
             {active && active !== cid && (
               <button onClick={() => go("/chat/" + active)}>
                 {t("در حال پاسخ…", "Responding…")}
@@ -894,61 +912,59 @@ function Workspace({
                     />
                   </Magnet>
                   <h1>{t("سلام، من بائوام!", "Hi, I’m BAO.")}</h1>
-                  <p className="welcome-description">
-                    {t(
-                      "از هر جا راحتی شروع کن. عجله‌ای نیست.",
-                      "Whatever’s on your mind, we can work through it together.",
+
+                  <details className="start-options">
+                    <summary>{t("گزینه‌های گفتگو", "Chat options")}</summary>
+                    {!cid && (
+                      <Toggle
+                        label={t(
+                          "چت موقت · ۲۴ ساعت",
+                          "Temporary chat · 24 hours",
+                        )}
+                        checked={temporary}
+                        onChange={(v) => {
+                          temp(v);
+                          if (v) saveDraft("", "");
+                        }}
+                      />
                     )}
-                  </p>
-                  {!cid && (
-                    <Toggle
-                      label={t(
-                        "چت موقت · ۲۴ ساعت",
-                        "Temporary chat · 24 hours",
-                      )}
-                      checked={temporary}
-                      onChange={(v) => {
-                        temp(v);
-                        if (v) saveDraft("", "");
-                      }}
-                    />
-                  )}
-                  <div className="prompt-grid">
-                    {prompts
-                      .map(
-                        ([Icon, fallback], i) =>
-                          [
-                            Icon,
-                            (!en && site?.prompts[i]?.trim()) || fallback,
-                          ] as const,
-                      )
-                      .map(([Icon, text]) => (
-                        <button
-                          key={text}
-                          className="prompt-card"
-                          onClick={() => {
-                            composer.current?.focus();
-                            setDrafts((old) => ({
-                              ...old,
-                              [cid]: {
-                                ...draft,
-                                prompt: draft.prompt.includes(text)
-                                  ? draft.prompt
-                                  : [draft.prompt.trim(), text]
-                                      .filter(Boolean)
-                                      .join(" ")
-                                      .slice(0, 6000),
-                              },
-                            }));
-                          }}
-                        >
-                          <span className="prompt-icon">
-                            <Icon size={18} />
-                          </span>
-                          {text}
-                        </button>
-                      ))}
-                  </div>
+                    <div className="prompt-grid">
+                      {prompts
+                        .map(
+                          ([Icon, fallback], i) =>
+                            [
+                              Icon,
+                              (!en && site?.prompts[i]?.trim()) || fallback,
+                            ] as const,
+                        )
+                        .map(([Icon, text]) => (
+                          <button
+                            key={text}
+                            className="prompt-card"
+                            onClick={() => {
+                              composer.current?.focus();
+                              setDrafts((old) => ({
+                                ...old,
+                                [cid]: {
+                                  ...draft,
+                                  prompt: draft.prompt.includes(text)
+                                    ? draft.prompt
+                                    : [draft.prompt.trim(), text]
+                                        .filter(Boolean)
+                                        .join(" ")
+                                        .slice(0, 6000),
+                                },
+                              }));
+                            }}
+                          >
+                            <span className="prompt-icon">
+                              <Icon size={18} />
+                            </span>
+                            {text}
+                          </button>
+                        ))}
+                    </div>
+                  </details>
                 </div>
               ) : (
                 <div className="messages-wrap">
@@ -1269,7 +1285,7 @@ function Workspace({
                   saveDraft(cid, value.prompt);
                 setDrafts((old) => ({ ...old, [cid]: value }));
               }}
-              send={() => send()}
+              send={(speech) => send(undefined, undefined, speech)}
               stop={active ? () => abort.current?.abort() : undefined}
             />
           </>

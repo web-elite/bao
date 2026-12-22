@@ -15,6 +15,7 @@ test("RTL, keyboard, stop, retry, feedback, persistence and deletion", async ({
   const box = page.locator("textarea");
   await expect(box).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await page.getByText("گزینه‌های گفتگو", { exact: true }).click();
   const choice = "بین دو انتخاب موندم";
   for (let i = 0; i < 10; i++) await click(choice);
   await expect(box).toHaveValue(choice);

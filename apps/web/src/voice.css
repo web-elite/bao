@@ -97,20 +97,7 @@ dialog.bao-ear {
   background: var(--brand);
   color: var(--on-brand);
 }
-.composer dialog.bao-ear textarea {
-  width: 100%;
-  margin-top: 12px;
-  min-height: 112px;
-  max-height: 30dvh;
-  padding: 12px;
-  background: var(--selected);
-  color: inherit;
-  border: 1px solid var(--stroke);
-  border-radius: 14px;
-  font: inherit;
-  line-height: 1.9;
-  overflow: auto;
-}
+
 @media (prefers-reduced-motion: no-preference) {
   .bao-ear[open] {
     animation: ear-arrive 0.32s cubic-bezier(0.16, 1, 0.3, 1);

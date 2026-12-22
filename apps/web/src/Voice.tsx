@@ -7,29 +7,30 @@ import type { Translate } from "./Personal";
 
 export function Voice({
   t,
-  append,
+  onSpeech,
+  disabled,
 }: {
   t: Translate;
-  append: (s: string) => void;
+  disabled: boolean;
+  onSpeech: (s: string) => void;
 }) {
   const session = useRef(0),
     timerId = useRef<number | undefined>(undefined),
     dialog = useRef<HTMLDialogElement>(null);
-  const [heard, write] = useState(""),
-    [cached, cache] = useState(false);
+  const [cached, cache] = useState(false);
   const [open, show] = useState(false);
   const [lang, choose] = useState(
     localStorage.getItem("bao.asr") === "en" ? "en" : "fa",
   );
   const [phase, set] = useState<
-    "idle" | "review" | "error" | "asking" | "recording" | "processing"
+    "idle" | "error" | "asking" | "recording" | "processing"
   >("idle");
   const [note, say] = useState("");
   const [voices, list] = useState<SpeechSynthesisVoice[]>([]);
   const worker = useRef<Worker | null>(null),
     rec = useRef<MediaRecorder | null>(null);
-  const current = useRef(append);
-  current.current = append;
+  const current = useRef(onSpeech);
+  current.current = onSpeech;
   useEffect(() => {
     const synth = window.speechSynthesis;
     function refresh() {
@@ -100,7 +101,6 @@ export function Voice({
   function close() {
     release();
     set("idle");
-    write("");
     say("");
     dialog.current?.close();
   }
@@ -139,8 +139,8 @@ export function Voice({
               "I couldn't hear you clearly. Try again.",
             ),
           );
-        write(data.text.trim());
-        set("review");
+        close();
+        current.current(data.text.trim());
       };
       w.postMessage({ lang });
     } catch {
@@ -152,7 +152,6 @@ export function Voice({
     const id = session.current;
     show(false);
     say("");
-    write("");
     set("asking");
     dialog.current?.showModal();
     window.speechSynthesis?.cancel();
@@ -226,14 +225,14 @@ export function Voice({
     }
   }
 
-  const recording = phase === "recording",
-    reviewing = phase === "review";
+  const recording = phase === "recording";
   return (
     <>
       <button
         type="button"
         aria-label={t("گفتار", "Dictate")}
         aria-haspopup="dialog"
+        disabled={disabled}
         onClick={start}
       >
         <Mic size={18} />
@@ -270,7 +269,7 @@ export function Voice({
           </label>
           <small>
             {t(
-              "بار اول حدود ۴۰ مگ دانلود می‌شه. ویس تا یه دقیقه روی دستگاهت به متن تبدیل می‌شه. قبل از فرستادن می‌تونی متن رو عوض کنی.",
+              "بار اول حدود ۴۰ مگ دانلود می‌شه. ویس تا یه دقیقه روی دستگاهت به متن تبدیل می‌شه. بعد از مکثت، متن خودکار فرستاده می‌شه.",
               "About 40 MB on first download. Up to one minute, transcribed locally.",
             )}
           </small>
@@ -362,11 +361,9 @@ export function Voice({
               pose={
                 recording
                   ? "listening"
-                  : reviewing
-                    ? "positive"
-                    : phase === "error"
-                      ? "error"
-                      : "thinking"
+                  : phase === "error"
+                    ? "error"
+                    : "thinking"
               }
             />
           </div>
@@ -374,13 +371,11 @@ export function Voice({
         <h3 id="ear-title" role="status">
           {recording
             ? t("گوشم با توئه…", "I’m listening…")
-            : reviewing
-              ? t("من این‌طوری شنیدم، درسته؟", "Did I hear you right?")
-              : phase === "asking"
-                ? t("اجازه می‌دی صدات رو بشنوم؟", "May I use your microphone?")
-                : phase === "error"
-                  ? note
-                  : t("دارم حرفات رو می‌نویسم…", "Writing down what I heard…")}
+            : phase === "asking"
+              ? t("اجازه می‌دی صدات رو بشنوم؟", "May I use your microphone?")
+              : phase === "error"
+                ? note
+                : t("دارم حرفات رو می‌نویسم…", "Writing down what I heard…")}
         </h3>
         {(recording || phase === "processing") && (
           <>
@@ -404,28 +399,19 @@ export function Voice({
             <small>
               {!cached
                 ? t(
-                    "بار اول حدود ۴۰ مگ دانلود می‌شه. صدات روی همین دستگاه می‌مونه.",
-                    "First download is about 40 MB. Audio stays on this device.",
+                    "بعد از مکثت، متن خودکار فرستاده می‌شه. دانلود اول حدود ۴۰ مگه.",
+                    "Pause to send automatically. First download is about 40 MB.",
                   )
                 : recording
                   ? t(
-                      "تا یه دقیقه حرف بزن. بعد از مکثت، خودم می‌نویسم.",
-                      "Speak for up to a minute. Pause to finish.",
+                      "بعد از مکثت، متن خودکار فرستاده می‌شه.",
+                      "Pause to send automatically.",
                     )
                   : t("یه لحظه…", "One moment…")}
             </small>
           </>
         )}
-        {reviewing && (
-          <textarea
-            dir="auto"
-            aria-label={t("حرفی که بائو شنید", "What BAO heard")}
-            value={heard}
-            onChange={(e) => write(e.target.value)}
-            onKeyDown={(e) => e.stopPropagation()}
-            rows={4}
-          />
-        )}
+
         <div className="ear-options">
           {recording && (
             <button
@@ -435,22 +421,11 @@ export function Voice({
               }}
             >
               <Square size={14} />
-              {t("تموم شد", "Done")}
+              {t("ارسال", "Send")}
             </button>
           )}
-          {reviewing && (
-            <button
-              type="button"
-              disabled={!heard.trim()}
-              onClick={() => {
-                current.current(heard.trim());
-                close();
-              }}
-            >
-              {t("بذار توی پیام", "Add to message")}
-            </button>
-          )}
-          {(reviewing || phase === "error") && (
+
+          {phase === "error" && (
             <button type="button" onClick={start}>
               {t("دوباره می‌گم", "Try again")}
             </button>

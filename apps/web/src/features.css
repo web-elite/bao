@@ -327,3 +327,74 @@
     transition: transform 0.18s ease-out;
   }
 }
+.fresh .welcome-content .motif {
+  display: none;
+}
+.fresh .welcome-content h1 {
+  font-size: clamp(23px, 2vw, 30px);
+  margin: 4px 0;
+  font-weight: 700;
+}
+.start-options {
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 100%;
+}
+.start-options summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 40px;
+  list-style: none;
+}
+.start-options summary::-webkit-details-marker {
+  display: none;
+}
+.start-options summary:after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-inline-end: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: rotate(45deg);
+  direction: ltr;
+  margin-bottom: 4px;
+}
+.start-options[open] summary:after {
+  transform: rotate(225deg);
+  margin: 4px 0 0;
+}
+.start-options summary:hover {
+  color: var(--ink);
+}
+.start-options .prompt-grid {
+  margin-top: 8px;
+  gap: 6px;
+}
+.fresh .start-options .prompt-card {
+  min-height: 40px;
+  padding: 5px 10px;
+  font-size: 13px;
+  box-shadow: none;
+  border-radius: 12px;
+}
+.fresh .start-options .prompt-icon {
+  display: none;
+}
+.fresh .composer-area {
+  max-width: 740px;
+}
+.fresh .composer {
+  box-shadow: 0 6px 24px var(--shadow);
+}
+.fresh .composer-caption {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .start-options summary:after {
+    transition: transform 0.2s ease;
+  }
+}

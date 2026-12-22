@@ -620,6 +620,7 @@ test("temporary chat, image paste and drop, protected file capability", async ({
 }) => {
   await register(page);
   await page.goto("/");
+  await page.getByText("گزینه‌های گفتگو", { exact: true }).click();
   await page.getByRole("switch", { name: /چت موقت/ }).click();
   const box = page.locator(".composer textarea");
   for (const kind of ["drop", "paste"]) {
@@ -698,7 +699,9 @@ test("wardrobe capacity follows reservations and rejected orders", async ({
   }
 });
 
-test("one-tap Persian dictation, review, edit and cancel", async ({ page }) => {
+test("one-tap Persian dictation auto-sends only speech and respects cancellation", async ({
+  page,
+}) => {
   await register(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
@@ -737,15 +740,28 @@ test("one-tap Persian dictation, review, edit and cancel", async ({ page }) => {
     "listening",
   );
   await page.waitForTimeout(650);
-  await click("تموم شد");
-  const heard = page.getByLabel("حرفی که بائو شنید");
-  await expect(heard).toHaveValue("سلام بائو");
+  const saved = page.waitForResponse(
+    (r) =>
+      r.request().method() === "POST" &&
+      r.url().endsWith("/notes/draft") &&
+      r.request().postDataJSON().item !== "new",
+  );
+  const post = page.waitForRequest(
+    (r) => r.method() === "POST" && r.url().endsWith("/messages"),
+  );
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "ارسال", exact: true })
+    .click();
+  expect((await post).postDataJSON().prompt).toBe("سلام بائو");
+  await expect(page.locator(".assistant-bubble")).toContainText("پایان");
   await expect(draft).toHaveValue("اول");
-  await heard.fill("سلام عزیزم");
-  await click("بذار توی پیام");
-  await expect(draft).toHaveValue("اول سلام عزیزم");
   await click("گفتار");
   await page.keyboard.press("Escape");
   await expect(page.locator(".bao-ear")).not.toBeVisible();
-  await expect(draft).toHaveValue("اول سلام عزیزم");
+  await expect(draft).toHaveValue("اول");
+  await expect(page.locator(".assistant-bubble")).toHaveCount(1);
+  expect((await saved).ok()).toBeTruthy();
+  await page.reload();
+  await expect(draft).toHaveValue("اول");
 });
