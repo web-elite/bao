@@ -12,6 +12,11 @@ test("mobile workspace fits the screen and admin can switch sections", async ({
   expect(response.ok()).toBeTruthy();
   await page.goto("/");
   await expect(page.locator("[data-aui-thread-root]")).toHaveCount(1);
+  const quick = page.getByRole("button", { name: "دسترسی سریع" });
+  await quick.click();
+  await expect(page.locator(".quick-links li button").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(quick).toHaveAttribute("aria-expanded", "false");
   await page.getByRole("button", { name: "منو", exact: true }).click();
   await page
     .locator(".sidebar nav")

@@ -1,3 +1,4 @@
+import PopMenu from "./farsify/pop-menu";
 import SpecularButton from "./farsify/specular-button";
 const ChatThread = lazy(() => import("./ChatThread"));
 import { useContent } from "./Desk";
@@ -617,12 +618,42 @@ export default function Workspace({
                 {t("در حال پاسخ…", "Responding…")}
               </button>
             )}
-            <button
-              aria-label={t("حساب", "Account")}
-              onClick={() => go("/settings")}
-            >
-              <Settings2 size={20} />
-            </button>
+            <PopMenu
+              key={path}
+              className="quick-links"
+              width={212}
+              ariaLabel={t("دسترسی سریع", "Quick links")}
+              activeId={path}
+              accent="var(--brand)"
+              items={[
+                {
+                  id: "/",
+                  label: t("گفتگوی تازه", "New chat"),
+                  icon: <Plus />,
+                },
+                {
+                  id: "/history",
+                  label: t("جستجوی گفتگوها", "Search chats"),
+                  icon: <History />,
+                },
+                {
+                  id: "/goals",
+                  label: t("مسیر من", "My journey"),
+                  icon: <Target />,
+                },
+                {
+                  id: "/privacy",
+                  label: t("حافظه", "Memory"),
+                  icon: <Shield />,
+                },
+                {
+                  id: "/settings",
+                  label: t("تنظیمات", "Settings"),
+                  icon: <Settings2 />,
+                },
+              ]}
+              onSelect={go}
+            />
           </div>
         </header>
         {due && path !== "/goals" && (

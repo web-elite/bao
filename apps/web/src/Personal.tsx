@@ -1,3 +1,4 @@
+import SpringCheck from "./farsify/spring-check";
 import ProfileCard from "./farsify/profile-card";
 import { Recovery } from "./Access";
 import { Sessions } from "./Library";
@@ -388,9 +389,18 @@ export function Personal({
                   {showDate(+r.reminder)}
                 </button>
               )}
-              <button onClick={() => update(r, { done: !r.done })}>
-                {r.done ? t("بازگشایی", "Reopen") : t("انجام شد", "Complete")}
-              </button>
+              <SpringCheck
+                label={
+                  r.done ? t("بازگشایی", "Reopen") : t("انجام شد", "Complete")
+                }
+                checked={!!r.done}
+                strike="none"
+                disabled={busy}
+                onChange={(done) => update(r, { done })}
+                fillColor="var(--brand)"
+                checkColor="var(--on-brand)"
+                color="var(--ink)"
+              />
               <button
                 onClick={() => {
                   const note = prompt(t("قدم جدید", "New step"));

@@ -1,3 +1,5 @@
+import RubberSegment from "./farsify/rubber-segment";
+import BudgetDonut from "./farsify/budget-donut";
 import { Picker } from "./Picker";
 import { Fragment } from "react";
 import { Tickets, Publishing } from "./Desk";
@@ -627,6 +629,7 @@ function Usage({ token }: { token: string }) {
             هر تلاش دوباره جدا حساب می‌شه. هزینهٔ نامعلوم می‌تونه مربوط به
             درخواست در حال اجرا یا بدون گزارش باشه.
           </p>
+          <RequestChart rows={rows} />
           {rows.map(
             ([
               id,
@@ -761,11 +764,15 @@ function ModelList({ token, status }: { token: string; status: Status }) {
       live = false;
     };
   }, [status.omni, version, token]);
-  const visible = list.filter((x) =>
-    [x, settings[x]?.name, settings[x]?.badge]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
+  const [filter, setFilter] = useState("all");
+  const visible = list.filter(
+    (x) =>
+      (filter === "all" ||
+        (settings[x]?.enabled !== false) === (filter === "enabled")) &&
+      [x, settings[x]?.name, settings[x]?.badge]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
   );
   return (
     <article className="integration models">
@@ -791,6 +798,29 @@ function ModelList({ token, status }: { token: string; status: Status }) {
         <p role="alert">{error}</p>
       ) : list.length ? (
         <>
+          <RubberSegment
+            draggable={false}
+            aria-label="وضعیت مدل‌ها"
+            value={filter}
+            size="lg"
+            equalSlots
+            disabled={saving}
+            items={[
+              { value: "all", label: "همه" },
+              { value: "enabled", label: "فعال" },
+              { value: "disabled", label: "غیرفعال" },
+            ]}
+            onChange={(v) => {
+              pick(new Set());
+              edit("");
+              notify("");
+              setFilter(v);
+            }}
+            trackColor="var(--soft)"
+            thumbColor="var(--paper)"
+            textColor="var(--muted)"
+            activeTextColor="var(--ink)"
+          />
           <label className="model-search">
             <Search size={16} />
             <input
@@ -1070,5 +1100,29 @@ function ModelEditor({
       </button>
       {message && <span role="status">{message}</span>}
     </form>
+  );
+}
+
+function RequestChart({ rows }: { rows: UsageRow[] }) {
+  const sorted = [...rows]
+    .filter((row) => row[1] > 0)
+    .sort((a, b) => b[1] - a[1]);
+  if (!sorted.length) return null;
+  const items = sorted.slice(0, 5).map(([name, amount]) => ({ name, amount }));
+  if (sorted.length > 5)
+    items.push({
+      name: "بقیهٔ مدل‌ها",
+      amount: sorted.slice(5).reduce((sum, r) => sum + r[1], 0),
+    });
+  return (
+    <BudgetDonut
+      key={JSON.stringify(items)}
+      className="request-chart"
+      defaultView="flat"
+      title="سهم درخواست‌ها"
+      unit="درخواست"
+      ariaLabel="سهم مدل‌ها از درخواست‌های ۳۰ روز گذشته"
+      items={items}
+    />
   );
 }

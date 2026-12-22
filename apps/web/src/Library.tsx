@@ -1,3 +1,4 @@
+import RubberSegment from "./farsify/rubber-segment";
 import PulseHeart from "./farsify/pulse-heart";
 import { useEffect, useState } from "react";
 import { api, type Chat, type Turn, errorText } from "./api";
@@ -63,10 +64,21 @@ export function Filters({
   return (
     <div className="bao-stack">
       <div className="bao-tools">
-        <Toggle
-          checked={lib.archive}
-          label={t("آرشیو", "Archive")}
-          onChange={lib.show}
+        <RubberSegment
+          draggable={false}
+          size="lg"
+          aria-label={t("نمایش گفتگوها", "Chat list")}
+          items={[
+            { value: "active", label: t("گفتگوها", "Chats") },
+            { value: "archive", label: t("آرشیو", "Archive") },
+          ]}
+          value={lib.archive ? "archive" : "active"}
+          onChange={(value) => lib.show(value === "archive")}
+          trackColor="var(--soft)"
+          thumbColor="var(--paper)"
+          textColor="var(--muted)"
+          activeTextColor="var(--ink)"
+          equalSlots
         />
         <Picker
           label={t("پوشه", "Folder")}

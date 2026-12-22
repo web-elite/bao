@@ -101,7 +101,7 @@ test("Markdown, library, draft, branch, sharing and revocation", async ({
   await click("ذخیره پوشه");
   await click("آرشیو کن");
   await expect(page.locator(".history-page article")).toHaveCount(0);
-  await page.getByRole("switch", { name: "آرشیو" }).click();
+  await page.getByRole("radio", { name: "آرشیو" }).click();
   await expect(page.getByText("برگردوندن")).toBeVisible();
 });
 test("isolation, locked letters, temporary chats and smart routing", async ({

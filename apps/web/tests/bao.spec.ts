@@ -174,7 +174,7 @@ test("English preferences, opt-in memory and journey", async ({ page }) => {
   await click("My journey");
   await page.getByLabel("New goal").fill("Exercise");
   await click("Add");
-  await click("Complete");
+  await page.getByRole("checkbox", { name: "Complete" }).click();
   await expect(page.getByText("✓ Exercise")).toBeVisible();
   await click("Settings");
   await page.getByRole("radio", { name: "Night", exact: true }).click();
@@ -371,6 +371,10 @@ test("shop approvals, profile, Jalali and routing", async ({ page }) => {
   await page.getByRole("button", { name: "Open admin" }).click();
   const summaries = page.locator(".model-summary");
   const all = page.getByRole("checkbox", { name: "انتخاب همه نتایج" });
+  await page.getByRole("radio", { name: "غیرفعال", exact: true }).click();
+  await expect(summaries).toHaveCount(0);
+  await page.getByRole("radio", { name: "همه", exact: true }).click();
+  await expect(summaries).toHaveCount(2);
   const searchModels = page.getByLabel("جستجوی مدل");
   await searchModels.fill("fixture-two");
   await all.check();
@@ -424,6 +428,7 @@ test("shop approvals, profile, Jalali and routing", async ({ page }) => {
   await page.goto("/admin?lang=en");
   await page.getByLabel("Admin token").fill("test-only-admin".repeat(3));
   await page.getByRole("button", { name: "Open admin" }).click();
+  await expect(page.locator(".request-chart")).toBeVisible();
   await expect(page.locator(".usage-report")).toContainText(
     (0.00025).toLocaleString("fa", { maximumFractionDigits: 9 }),
   );

@@ -1,3 +1,12 @@
+import DiscreteTabs from "./farsify/discrete-tabs";
+import {
+  House,
+  SlidersHorizontal,
+  BookOpen,
+  Mail,
+  LayoutGrid,
+  Headphones,
+} from "lucide-react";
 import ElasticSlider from "./farsify/elastic-slider";
 import { Tickets, useContent } from "./Desk";
 import { useEffect, useRef, useState } from "react";
@@ -75,30 +84,33 @@ export default function Space(props: Props) {
           {t("برگشت به چت", "Back to chat")}
         </button>
       </header>
-      <div className="bao-tools home-nav">
-        {[
-          ["home", t("خونه", "Home")],
-          ["tone", t("لحن بائو", "Personality")],
-          ["journal", t("دفترچه", "Journal")],
-          ["letter", t("نامه به آینده", "Time capsule")],
-          ["plan", t("کارگاه", "Workshop")],
-          ["desk", t("پشتیبانی", "Support")],
-        ].map(([k, label]) => (
-          <button
-            key={k}
-            aria-pressed={tab === k}
-            onClick={(event) => {
-              open(k);
-              event.currentTarget.scrollIntoView({
-                block: "nearest",
-                inline: "nearest",
-              });
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <DiscreteTabs
+        className="space-tabs"
+        ariaLabel={t("بخش‌های خونه", "Home sections")}
+        active={tab}
+        onChange={open}
+        size="sm"
+        gap={4}
+        radius={14}
+        accent="var(--accent)"
+        idleColor="var(--muted)"
+        tabs={[
+          { id: "home", title: t("خونه", "Home"), icon: House },
+          {
+            id: "tone",
+            title: t("لحن بائو", "Personality"),
+            icon: SlidersHorizontal,
+          },
+          { id: "journal", title: t("دفترچه", "Journal"), icon: BookOpen },
+          {
+            id: "letter",
+            title: t("نامه به آینده", "Time capsule"),
+            icon: Mail,
+          },
+          { id: "plan", title: t("کارگاه", "Workshop"), icon: LayoutGrid },
+          { id: "desk", title: t("پشتیبانی", "Support"), icon: Headphones },
+        ]}
+      />
       {tab === "desk" ? (
         <>
           <Tickets />
