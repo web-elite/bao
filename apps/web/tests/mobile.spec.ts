@@ -40,6 +40,29 @@ test("mobile workspace fits the screen and admin can switch sections", async ({
       });
     if (path === "shop")
       await expect(page.locator(".offer").first()).toBeVisible();
+    if (path === "settings") {
+      await page.locator("[name=name]").fill("نیلوفر");
+      await expect(page.locator(".bao-id")).toContainText("نیلوفر");
+      await expect(page.locator(".miniature")).toHaveCount(9);
+    }
+    if (path === "shop") {
+      const scarf = page.getByRole("button", { name: "پیش‌نمایش شال گردن" });
+      await expect
+        .poll(() => scarf.locator(".product").evaluate((el) => el.clientWidth))
+        .toBeGreaterThan(80);
+      await scarf.click();
+      const preview = page.getByRole("dialog");
+      await preview.getByRole("radio", { name: "کلاه زمستانی" }).click();
+      await expect(preview.locator(".product.hat")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(scarf).toBeFocused();
+    }
+    if (path === "subscription") {
+      await page.getByRole("radio", { name: "میانگین روزانه" }).click();
+      await expect(page.locator(".offer")).toContainText("مبلغ پرداختی");
+      await page.getByRole("radio", { name: "کل دوره" }).click();
+      await expect(page.locator(".offer")).not.toContainText("مبلغ پرداختی");
+    }
     const clipped = await page
       .locator(".app-shell,.main-panel,.page,.offer")
       .evaluateAll((nodes) =>

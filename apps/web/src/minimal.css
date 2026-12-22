@@ -771,3 +771,112 @@
 .page.history-page article:hover {
   border-color: var(--line);
 }
+.page .theme-option .miniature {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  flex: none;
+  width: 44px;
+  height: 36px;
+  border: 1px solid var(--line);
+  padding: 5px;
+  pointer-events: none;
+}
+.miniature span {
+  background: white;
+  border-radius: 4px;
+  height: 4px;
+  width: 68%;
+  box-shadow: 0 0 1px #0008;
+}
+.miniature span:nth-child(2) {
+  justify-self: end;
+  width: 50%;
+  background: #27202b;
+}
+.miniature span:last-child {
+  width: 80%;
+}
+.page .action-save {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+}
+.action-save span {
+  display: flex;
+}
+.page.market .offer .try-look {
+  place-items: center;
+  grid-template-columns: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  width: 100%;
+  position: relative;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  height: auto;
+  pointer-events: auto;
+}
+.page.market .try-look .product {
+  width: clamp(90px, 31vw, 190px);
+  max-width: 100%;
+  display: block;
+  margin: auto;
+}
+.try-look svg {
+  position: absolute;
+  bottom: 2px;
+  inset-inline-end: 2px;
+}
+dialog.try-on {
+  margin: auto;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  width: min(380px, 92vw);
+  max-height: 92dvh;
+}
+.try-on::backdrop {
+  background: #16121c80;
+}
+.try-on > div {
+  padding: 16px;
+}
+.try-on > div > button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.try-on .product {
+  width: min(100%, 45dvh);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .try-on[open] .product {
+    animation: wear 0.26s ease-out;
+  }
+  @keyframes wear {
+    from {
+      transform: translateY(6px) scale(0.93);
+      opacity: 0.2;
+    }
+  }
+  .action-save[aria-busy="true"] svg {
+    animation: save-spin 0.9s linear infinite;
+  }
+  @keyframes save-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+.market .shelf + details.bao-stack {
+  margin-top: 16px;
+}

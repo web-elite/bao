@@ -1,3 +1,6 @@
+import RubberSegment from "./farsify/rubber-segment";
+import { SaveButton } from "./farsify/preferences";
+import { Expand, X } from "lucide-react";
 import { MarginReport, Voucher } from "./Voucher";
 import SloshGauge from "./farsify/slosh-gauge";
 import GlareHover from "./farsify/glare-hover";
@@ -51,6 +54,9 @@ export function Store({
   save: (v: Partial<Settings>) => Promise<void>;
   plus: boolean;
 }) {
+  const preview = useRef<HTMLDialogElement>(null);
+  const [look, tryOn] = useState("scarf");
+  const [daily, showDaily] = useState(false);
   const [data, set] = useState<Market>(),
     [error, fail] = useState(""),
     [busy, lock] = useState(false);
@@ -167,6 +173,43 @@ export function Store({
               )}
             </p>
           )}
+          {!plus && (
+            <dialog
+              className="try-on"
+              ref={preview}
+              aria-label={t("پیش‌نمایش لباس", "Outfit preview")}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) preview.current?.close();
+              }}
+            >
+              <div>
+                <button
+                  type="button"
+                  aria-label={t("بستن", "Close")}
+                  onClick={() => preview.current?.close()}
+                >
+                  <X size={20} />
+                </button>
+                <div key={look} className={"product " + look} />
+                <RubberSegment
+                  draggable={false}
+                  size="lg"
+                  equalSlots
+                  aria-label={t("لباس بائو", "Outfit")}
+                  items={[
+                    { value: "scarf", label: t(labels.scarf, "Scarf") },
+                    { value: "hat", label: t(labels.hat, "Beanie") },
+                  ]}
+                  value={look}
+                  onChange={tryOn}
+                  trackColor="var(--soft)"
+                  thumbColor="var(--paper)"
+                  textColor="var(--muted)"
+                  activeTextColor="var(--ink)"
+                />
+              </div>
+            </dialog>
+          )}
           <div className="shelf" data-plus={plus}>
             {entries.map((item) => {
               const order = data.orders.find((x) => x.item === item);
@@ -190,7 +233,21 @@ export function Store({
                     {item === "plus" ? (
                       <Crown size={45} />
                     ) : (
-                      <div className={"product " + item} />
+                      <button
+                        type="button"
+                        className="try-look"
+                        aria-label={t(
+                          "پیش‌نمایش " + labels[item],
+                          "Preview " + item,
+                        )}
+                        onClick={() => {
+                          tryOn(item);
+                          preview.current?.showModal();
+                        }}
+                      >
+                        <span className={"product " + item} />
+                        <Expand size={16} />
+                      </button>
                     )}
                   </GlareHover>
                   <h3>
@@ -201,24 +258,55 @@ export function Store({
                   </h3>
                   {plus && (
                     <p>
-                      {c.days}{" "}
+                      {c.days.toLocaleString(p.language)}{" "}
                       {t(
                         "روز بدون محدودیت زمانی برای گپ زدن. سقف تعداد پیام‌ها همچنان هست.",
                         "days without a time limit. Message limits still apply.",
                       )}
                     </p>
                   )}
-                  <p>
+                  {plus && c.days > 0 && (
+                    <RubberSegment
+                      draggable={false}
+                      size="lg"
+                      equalSlots
+                      aria-label={t("نمایش هزینه", "Price view")}
+                      items={[
+                        { value: "total", label: t("کل دوره", "Total") },
+                        {
+                          value: "day",
+                          label: t("میانگین روزانه", "Daily average"),
+                        },
+                      ]}
+                      value={daily ? "day" : "total"}
+                      onChange={(v) => showDaily(v === "day")}
+                      trackColor="var(--soft)"
+                      thumbColor="var(--paper)"
+                      textColor="var(--muted)"
+                      activeTextColor="var(--ink)"
+                    />
+                  )}
+                  <p aria-live="polite">
                     <Counter
                       intro={false}
                       motionBlur={false}
-                      value={c[item]}
+                      value={
+                        plus && daily && c.days > 0
+                          ? Math.round(c[item] / c.days)
+                          : c[item]
+                      }
                       locale={p.language}
                       fontSize={21}
                       fontWeight={750}
                     />{" "}
                     {t("تومان", "toman")}
                   </p>
+                  {plus && daily && (
+                    <strong>
+                      {t("مبلغ پرداختی", "Total due")} ·{" "}
+                      {c.plus.toLocaleString(p.language)} {t("تومان", "toman")}
+                    </strong>
+                  )}
                   {stock > 0 && !owned && (
                     <small>موجودی · {stock.toLocaleString("fa")}</small>
                   )}
@@ -275,9 +363,9 @@ export function Store({
                             {t("کد پیگیری پرداخت", "Payment reference")}
                             <input name="reference" required maxLength={100} />
                           </label>
-                          <button disabled={busy} className="primary">
+                          <SaveButton busy={busy}>
                             {t("ثبت سفارش", "Submit order")}
-                          </button>
+                          </SaveButton>
                         </form>
                       )}
                     </>

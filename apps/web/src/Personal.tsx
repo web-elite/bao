@@ -1,3 +1,4 @@
+import { SaveButton, ThemePreview } from "./farsify/preferences";
 import SpringCheck from "./farsify/spring-check";
 import ProfileCard from "./farsify/profile-card";
 import { Recovery } from "./Access";
@@ -35,6 +36,7 @@ export function Personal({
   t: Translate;
   report: (e: unknown) => void;
 }) {
+  const [draftName, renameDraft] = useState<string>();
   const [reset, clearDate] = useState(0);
   const [changed, done] = useState(false);
   const [content, set] = useState("");
@@ -92,8 +94,12 @@ export function Personal({
         <ProfileCard
           className="bao-id"
           avatarUrl="/bao-assets/stickers/01-wave.webp"
-          name={p.name || username}
-          title={p.name ? "@" + username : t("حساب من", "My account")}
+          name={(draftName ?? p.name).trim() || username}
+          title={
+            (draftName ?? p.name)?.trim()
+              ? "@" + username
+              : t("حساب من", "My account")
+          }
           showUserInfo={false}
           theme={
             document.documentElement.classList.contains("dark")
@@ -111,12 +117,20 @@ export function Personal({
           onSubmit={(e) => {
             e.preventDefault();
             const data = Object.fromEntries(new FormData(e.currentTarget));
-            void run(() => save(data));
+            void run(async () => {
+              await save(data);
+              renameDraft(undefined);
+            });
           }}
         >
           <label>
             {t("نام دلخواه", "Preferred name")}
-            <input name="name" defaultValue={p.name} maxLength={40} />
+            <input
+              name="name"
+              onChange={(e) => renameDraft(e.target.value)}
+              defaultValue={p.name}
+              maxLength={40}
+            />
           </label>
           <label>
             {t("ایمیل تماس", "Contact email")}
@@ -176,7 +190,7 @@ export function Personal({
                   disabled={busy}
                   onChange={() => void run(() => save({ theme: id }))}
                 />
-                <span className={"theme-swatch " + id} />
+                <ThemePreview id={id} />
                 <span>{t(fa, en)}</span>
                 {p.theme === id && (
                   <span className="theme-check" aria-hidden="true">
@@ -199,9 +213,7 @@ export function Personal({
               ]}
             />
           </label>
-          <button className="primary" disabled={busy}>
-            {t("ذخیره", "Save")}
-          </button>
+          <SaveButton busy={busy}>{t("ذخیره", "Save")}</SaveButton>
         </form>
         <h3 className="group-heading">{t("امنیت حساب", "Account security")}</h3>
         <Sessions t={t} />
