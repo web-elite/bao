@@ -1,0 +1,329 @@
+.bao-stack,
+.bao-room,
+.bao-space {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.bao-space {
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.bao-stack {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 1.3rem;
+  padding: clamp(0.85rem, 3vw, 1.5rem);
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.bao-stack :is(summary, button),
+.bao-tools button {
+  cursor: pointer;
+}
+.bao-stack label {
+  display: grid;
+  gap: 0.45rem;
+}
+.bao-stack summary {
+  font-weight: 650;
+}
+.bao-stack summary + * {
+  margin-top: 1rem;
+}
+.bao-stack :is(input, textarea, audio),
+.bao-tools input {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+  accent-color: var(--accent);
+}
+.bao-stack textarea {
+  min-height: 8rem;
+}
+.bao-tools,
+.bao-tools form,
+.plan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.bao-tools :is(button, input),
+.bao-stack button,
+.plan-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.9rem;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.86rem;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+.bao-tools button:hover,
+.bao-tools button[aria-pressed="true"],
+.bao-stack button:hover {
+  background: var(--selected);
+  color: var(--ink);
+}
+.bao-tools button:active {
+  transform: scale(0.97);
+}
+.bao-tools form input,
+.plan-row input {
+  flex: 1 1 7rem;
+}
+.bao-stack small,
+.bao-tools {
+  color: var(--muted);
+}
+.bao-stack blockquote {
+  margin: 0;
+  padding: 1rem;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--soft);
+  border-radius: 0.7rem;
+}
+.bao-stack input[type="range"] {
+  padding: 0;
+  cursor: pointer;
+}
+.bao-room {
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  justify-items: center;
+  overflow: hidden;
+  border-radius: 1.7rem;
+  background: linear-gradient(155deg, var(--soft), var(--selected));
+  padding: 2rem 1rem;
+}
+.bao-room[data-night="true"] {
+  background: linear-gradient(145deg, #17263e, #393052);
+  color: #fff;
+}
+.bao-room button {
+  padding: 0;
+  background: transparent;
+}
+.bao-window {
+  position: absolute;
+  inset: 1rem auto auto 6%;
+  width: 24%;
+  height: 64%;
+  overflow: hidden;
+  border: 6px solid var(--paper);
+  border-radius: 7rem 7rem 0.75rem 0.75rem;
+  background: linear-gradient(#89b8cf, #d5e6f4);
+  z-index: -1;
+}
+.bao-room[data-night="true"] .bao-window {
+  background: linear-gradient(#10172e, #5673a2);
+}
+.bao-window:after {
+  content: "";
+  position: absolute;
+  top: 17%;
+  left: 30%;
+  width: 28%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff1b4;
+  box-shadow: 0 0 32px #fff3ad;
+}
+.bao-room[data-night="true"] .bao-window:after {
+  background: transparent;
+  box-shadow: 9px 5px 0 #fff7ce;
+}
+.bao-window i {
+  position: absolute;
+  width: 1px;
+  height: 20px;
+  top: -25px;
+  background: #fffc;
+  animation: bao-drop 1.15s linear infinite;
+}
+@keyframes bao-drop {
+  to {
+    transform: translate(-20px, 260px);
+  }
+}
+.bao-room[data-static="true"] * {
+  animation: none !important;
+  transition: none !important;
+}
+.bao-prose {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.95;
+}
+.bao-prose p {
+  white-space: pre-wrap;
+}
+.bao-prose :is(p, h1, h2, h3, ul, ol) {
+  margin-block: 0.65em;
+}
+.bao-prose :first-child {
+  margin-block-start: 0;
+}
+.bao-prose :last-child {
+  margin-block-end: 0;
+}
+.bao-code pre {
+  overflow: auto;
+  max-width: 100%;
+  background: #0d1117;
+  border-radius: 1rem;
+  white-space: pre;
+  text-align: left;
+}
+.bao-code iframe {
+  width: 100%;
+  background: white;
+  border: 0;
+  border-radius: 1rem;
+}
+.bao-prose table,
+.plan-output table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.bao-prose :is(td, th),
+.plan-output td {
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+}
+.bao-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.bao-prose code {
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+.bao-prose pre code {
+  display: block;
+  color: #e3eaf2;
+  padding: 1rem;
+}
+.bao-plan meter {
+  width: 100%;
+}
+@media print {
+  body:has(.plan-output) * {
+    visibility: hidden !important;
+    height: auto;
+    overflow: visible;
+  }
+  body:has(.plan-output) :is(.plan-output, .plan-output *) {
+    visibility: visible !important;
+    color: black;
+    background: white;
+  }
+  .plan-output {
+    position: absolute;
+    top: 0;
+    inset-inline: 0;
+    width: 100%;
+    direction: rtl;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bao-window i {
+    display: none;
+  }
+  .bao-tools button {
+    transition: none;
+  }
+}
+
+.bulk-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+  font-size: 13px;
+}
+.bulk-tools span {
+  margin-inline-end: auto;
+}
+.page .bulk-tools button {
+  margin: 0;
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.model-scroll {
+  max-height: 62vh;
+  overflow: auto;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+}
+.model-scroll table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: start;
+  font-size: 13px;
+  table-layout: fixed;
+}
+.model-scroll :is(td, th) {
+  padding: 6px;
+  text-align: start;
+  border-bottom: 1px solid var(--stroke);
+}
+.model-scroll th:first-child {
+  width: 40px;
+}
+.model-scroll th:last-child {
+  width: 78px;
+}
+.model-scroll th {
+  position: sticky;
+  top: 0;
+  background: var(--brand);
+  color: var(--on-brand);
+  z-index: 2;
+}
+.model-scroll tr[aria-selected="true"] {
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+}
+.model-scroll [data-enabled="false"] {
+  color: var(--muted);
+}
+.models .model-scroll input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  border: 1px solid currentColor;
+  color: inherit;
+  background: transparent;
+  border-radius: 6px;
+}
+.model-scroll input:before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background: currentColor;
+  border-radius: 3px;
+  transform: scale(0);
+}
+.model-scroll input:checked:before {
+  transform: scale(1);
+}
+.model-scroll input:indeterminate:before {
+  transform: scale(1, 0.25);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .model-scroll input:before {
+    transition: transform 0.18s ease-out;
+  }
+}

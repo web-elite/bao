@@ -16,14 +16,19 @@ use std::{
 };
 use uuid::Uuid;
 mod auth;
+mod brain;
 mod chat;
 mod data;
+mod desk;
 mod identity;
 mod integrations;
+mod library;
 mod models;
+mod notebook;
 mod policy;
 mod provider;
 mod shop;
+mod voucher;
 use auth::User;
 
 type App = Arc<Server>;
@@ -170,7 +175,23 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         ])
         .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE]);
     let api = Router::new()
+        .route("/me/recovery", post(auth::backup_code))
+        .route("/auth/recover", post(auth::recover))
         .route("/auth/{action}", post(auth::login))
+        .route("/admin/tickets", get(desk::tickets).post(desk::answer))
+        .route("/admin/login", post(identity::admin_login))
+        .route("/admin/logout", post(identity::admin_logout))
+        .route("/admin/audit", get(desk::log))
+        .route("/admin/content", post(desk::publish))
+        .route(
+            "/admin/instructions",
+            get(desk::versions).post(desk::revise),
+        )
+        .route("/tickets", get(desk::mine).post(desk::add))
+        .route("/content", get(desk::content))
+        .route("/admin/routes", get(brain::report))
+        .route("/admin/usage", get(models::usage))
+        .route("/admin/models/batch", post(models::batch))
         .route("/admin/models", get(models::list).post(models::save))
         .route("/me/models", get(data::models))
         .route("/admin/status", get(integrations::status))
@@ -180,12 +201,29 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         .route("/auth/sms/verify", post(identity::verify))
         .route("/auth/google/start", post(identity::start))
         .route("/auth/google/finish", post(identity::finish))
+        .route("/admin/coupon", post(voucher::issue))
+        .route("/admin/margin", get(voucher::margin))
+        .route("/redeem", post(voucher::redeem))
         .route("/shop", get(shop::view).post(shop::order))
         .route("/admin/manage", get(shop::dashboard).post(shop::manage))
         .route("/logout", post(auth::logout))
         .route("/me/credentials", post(auth::credentials))
         .route("/me", delete(auth::remove))
         .route("/me/settings", get(data::settings).patch(data::save))
+        .route("/me/notes/{kind}", get(notebook::list).post(notebook::put))
+        .route("/me/notes/{kind}/{item}", delete(notebook::remove))
+        .route(
+            "/me/sessions",
+            get(library::sessions).post(library::disconnect),
+        )
+        .route("/me/favorites", get(library::favorites))
+        .route("/messages/{id}/favorite", post(library::mark))
+        .route("/messages/{id}/branch", post(library::branch))
+        .route("/shares", post(library::share))
+        .route("/shares/{id}", delete(library::revoke))
+        .route("/shared", post(library::read))
+        .route("/conversations/{id}/tags", post(library::tag))
+        .route("/me/search", post(library::search))
         .route("/me/export", get(data::export))
         .route(
             "/records",
@@ -201,7 +239,21 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
             "/conversations/{id}/messages",
             get(data::history).post(chat::send),
         )
-        .route("/messages/{id}/feedback", post(data::feedback));
+        .route("/messages/{id}/feedback", post(data::feedback))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            desk::audit,
+        ));
+    notebook::cleanup(&state.db).await?;
+    let db = state.db.clone();
+    tokio::spawn(async move {
+        loop {
+            tokio::time::sleep(Duration::from_secs(60)).await;
+            if notebook::cleanup(&db).await.is_err() {
+                tracing::warn!("cleanup failed")
+            }
+        }
+    });
     let app = Router::new()
         .nest("/api/v1", api)
         .route(

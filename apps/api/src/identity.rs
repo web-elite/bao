@@ -29,6 +29,7 @@ type Tickets<T> = Mutex<HashMap<String, Pending<T>>>;
 #[derive(Default)]
 pub struct Challenges {
     codes: Mutex<HashMap<String, Otp>>,
+    admin_sessions: Tickets<()>,
     states: Tickets<(String, String)>,
     enrollment: Tickets<(&'static str, String)>,
 }
@@ -54,6 +55,15 @@ fn consume<T>(map: &Tickets<T>, ticket: &str) -> Result<T> {
         .ok_or(EXPIRED)
 }
 impl Challenges {
+    pub fn operator(&self, token: &str) -> bool {
+        let mut sessions = self.admin_sessions.lock().unwrap();
+        sessions.retain(|_, v| v.expires > now());
+        sessions.contains_key(token)
+    }
+    fn verify_admin(&self, code: &str) -> Result<String> {
+        self.check("admin", code)?;
+        Ok(insert(&self.admin_sessions, ()))
+    }
     pub fn enroll(&self, ticket: &str) -> Result<(&'static str, String)> {
         consume(&self.enrollment, ticket)
     }
@@ -295,6 +305,34 @@ pub async fn finish(
     .await?;
     account(&s, "google", sub).await
 }
+pub fn admin_phone() -> Option<String> {
+    env::var("BAO_ADMIN_PHONE").ok().filter(|v| !v.is_empty())
+}
+pub async fn admin_login(State(s): State<App>, h: HeaderMap, Json(input): Json<Value>) -> Result {
+    integrations::primary(&s, &h)?;
+    s.rate("admin-second-factor".into(), 8)?;
+    let phone = normalize(&admin_phone().ok_or(AUTH)?)?;
+    if let Some(code) = input["code"].as_str() {
+        let token = s.challenges.verify_admin(code)?;
+        return Ok(Json(json!({"token":token})));
+    }
+    let cfg = integrations::active(&s, "sms").await?;
+    let code = s.challenges.generate("admin")?;
+    if let Err(e) = deliver(&s.client, SMS_URL, &cfg, &phone, &code).await {
+        s.challenges.codes.lock().unwrap().remove("admin");
+        return Err(e);
+    }
+    ok()
+}
+pub async fn admin_logout(State(s): State<App>, h: HeaderMap) -> Result {
+    let key = h
+        .get("x-bao-admin")
+        .and_then(|v| v.to_str().ok())
+        .ok_or(AUTH)?;
+    s.challenges.admin_sessions.lock().unwrap().remove(key);
+    ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -365,6 +403,17 @@ mod tests {
                 .headers()
                 .contains_key(header::SET_COOKIE)
         );
+    }
+    #[test]
+    fn admin_session_is_separate_and_revocable() {
+        let c = Challenges::default();
+        let code = c.generate("admin").unwrap();
+        assert!(c.check("09123456789", &code).is_err());
+        let token = c.verify_admin(&code).unwrap();
+        assert!(c.verify_admin(&code).is_err());
+        assert!(c.operator(&token));
+        consume(&c.admin_sessions, &token).unwrap();
+        assert!(!c.operator(&token));
     }
     #[test]
     fn one_use_and_limits() {

@@ -12,6 +12,9 @@ pub struct Settings {
     pub memory: bool,
     pub achievements: bool,
     pub style: String,
+    pub mode: usize,
+    pub tones: [[u8; 5]; 8],
+    pub introduced: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -26,6 +29,9 @@ impl Default for Settings {
             memory: true,
             achievements: false,
             style: "adaptive".into(),
+            mode: 0,
+            tones: [[2, 3, 2, 1, 3]; 8],
+            introduced: false,
         }
     }
 }
@@ -43,7 +49,7 @@ pub async fn settings(State(s): State<App>, u: User) -> Result {
         .await?;
     let route = shop::route(&s).await?;
     Ok(Json(
-        json!({"username":username,"settings":prefs(&s,&u.0).await?,"models":route.models,"modelSettings":route.settings,"ready":!route.key.is_empty()&&!route.models.is_empty()}),
+        json!({"username":username,"settings":prefs(&s,&u.0).await?,"models":route.models,"modelSettings":models::public_settings(&route.settings),"ready":!route.key.is_empty()&&!route.models.is_empty()}),
     ))
 }
 pub async fn save(State(s): State<App>, u: User, Json(v): Json<Value>) -> Result {
@@ -55,7 +61,9 @@ pub async fn save(State(s): State<App>, u: User, Json(v): Json<Value>) -> Result
     if !p.outfit.is_empty() && !shop::owned(&s, &u.0, &p.outfit).await? {
         return Err(INVALID);
     }
-    if p.bio.len() > 1500
+    if p.mode >= 8
+        || p.tones.iter().flatten().any(|v| *v > 5)
+        || p.bio.len() > 1500
         || p.email.len() > 254
         || p.city.len() > 160
         || p.name.len() > 160
@@ -84,11 +92,11 @@ pub async fn save(State(s): State<App>, u: User, Json(v): Json<Value>) -> Result
     Ok(Json(obj))
 }
 fn conversation(r: sqlx::any::AnyRow) -> Value {
-    json!({"id":r.get::<String,_>("id"),"title":r.get::<String,_>("title"),"updated":r.get::<i64,_>("updated"),"summary":r.get::<String,_>("summary")})
+    json!({"expires":r.try_get::<i64,_>("expires").unwrap_or(0),"pinned":r.try_get::<i64,_>("pinned").unwrap_or(0)!=0,"archived":r.try_get::<i64,_>("archived").unwrap_or(0)!=0,"folder":r.try_get::<String,_>("folder").unwrap_or_default(),"id":r.get::<String,_>("id"),"title":r.get::<String,_>("title"),"updated":r.get::<i64,_>("updated"),"summary":r.get::<String,_>("summary")})
 }
 pub async fn list(State(s): State<App>, u: User) -> Result {
     Ok(Json(
-        query("SELECT * FROM conversations WHERE owner=$1 ORDER BY updated DESC")
+        query("SELECT c.*,COALESCE(x.expires,0) AS expires,COALESCE(t.folder,'') AS folder,COALESCE(t.pinned,0) AS pinned,COALESCE(t.archived,0) AS archived FROM conversations c LEFT JOIN chat_tags t ON t.chat=c.id LEFT JOIN temporary_chats x ON x.chat=c.id WHERE c.owner=$1 AND x.chat IS NULL ORDER BY pinned DESC,c.updated DESC")
             .bind(u.0)
             .fetch_all(&s.db)
             .await?
@@ -99,9 +107,9 @@ pub async fn list(State(s): State<App>, u: User) -> Result {
 }
 pub async fn one(State(s): State<App>, u: User, Path(cid): Path<String>) -> Result {
     Ok(Json(conversation(
-        query("SELECT * FROM conversations WHERE owner=$1 AND id=$2")
+        query("SELECT c.*,COALESCE(x.expires,0) AS expires FROM conversations c LEFT JOIN temporary_chats x ON x.chat=c.id WHERE c.owner=$1 AND c.id=$2 AND (x.expires IS NULL OR x.expires>$3)")
             .bind(u.0)
-            .bind(cid)
+            .bind(cid).bind(now())
             .fetch_one(&s.db)
             .await?,
     )))
@@ -110,6 +118,8 @@ pub async fn one(State(s): State<App>, u: User, Path(cid): Path<String>) -> Resu
 pub struct Title {
     title: String,
     id: Option<String>,
+    #[serde(default)]
+    temporary: bool,
 }
 pub async fn create(state: State<App>, u: User, Json(v): Json<Title>) -> Result {
     if !valid(&v.title, 100) {
@@ -117,7 +127,16 @@ pub async fn create(state: State<App>, u: User, Json(v): Json<Title>) -> Result 
     }
     let cid = v.id.unwrap_or_else(id);
     Uuid::parse_str(&cid).map_err(|_| INVALID)?;
-    query("INSERT INTO conversations(id,owner,title,updated) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO NOTHING").bind(&cid).bind(&u.0).bind(v.title.trim()).bind(now()).execute(&state.db).await?;
+    let mut tx = state.db.begin().await?;
+    let created=query("INSERT INTO conversations(id,owner,title,updated) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO NOTHING").bind(&cid).bind(&u.0).bind(v.title.trim()).bind(now()).execute(&mut *tx).await?.rows_affected();
+    if created > 0 && v.temporary {
+        query("INSERT INTO temporary_chats(chat,expires) VALUES($1,$2)")
+            .bind(&cid)
+            .bind(now() + 86400000)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
     one(state, u, Path(cid)).await
 }
 pub async fn rename(
@@ -140,14 +159,22 @@ pub async fn rename(
     )
 }
 pub async fn delete_chat(State(s): State<App>, u: User, Path(cid): Path<String>) -> Result {
-    changed(
+    let mut tx = s.db.begin().await?;
+    query("DELETE FROM notebooks WHERE owner=$1 AND kind='draft' AND item=$2")
+        .bind(&u.0)
+        .bind(&cid)
+        .execute(&mut *tx)
+        .await?;
+    let _ = changed(
         query("DELETE FROM conversations WHERE owner=$1 AND id=$2")
             .bind(u.0)
             .bind(cid)
-            .execute(&s.db)
+            .execute(&mut *tx)
             .await?
             .rows_affected(),
-    )
+    )?;
+    tx.commit().await?;
+    ok()
 }
 #[derive(Deserialize)]
 pub struct Page {
@@ -265,7 +292,18 @@ pub async fn clear(State(s): State<App>, u: User) -> Result {
 }
 pub async fn export(State(s): State<App>, u: User) -> Result {
     s.rate(format!("export{}", u.0), 2)?;
-    let messages:Vec<_>=query("SELECT turns.* FROM turns JOIN conversations c ON c.id=turns.chat WHERE c.owner=$1 ORDER BY created").bind(&u.0).fetch_all(&s.db).await?.into_iter().map(turn).collect();
+    let messages:Vec<_>=query("SELECT turns.* FROM turns JOIN conversations c ON c.id=turns.chat WHERE c.owner=$1 AND NOT EXISTS(SELECT 1 FROM temporary_chats x WHERE x.chat=c.id) ORDER BY created").bind(&u.0).fetch_all(&s.db).await?.into_iter().map(turn).collect();
+    let mut notebooks = serde_json::Map::new();
+    for kind in ["journal", "letter", "draft", "planner"] {
+        let notes = notebook::list(
+            State(s.clone()),
+            User(u.0.clone(), String::new()),
+            Path(kind.to_owned()),
+        )
+        .await?
+        .0;
+        notebooks.insert(kind.to_owned(), notes);
+    }
     let profile = prefs(&s, &u.0).await?;
     let username: String = query_scalar("SELECT username FROM accounts WHERE id=$1")
         .bind(&u.0)
@@ -275,12 +313,12 @@ pub async fn export(State(s): State<App>, u: User) -> Result {
         .await?
         .0;
     Ok(Json(
-        json!({"username":username,"settings":profile,"conversations":chats,"messages":messages,"records":records(State(s),u).await?.0}),
+        json!({"notebooks":notebooks,"username":username,"settings":profile,"conversations":chats,"messages":messages,"records":records(State(s),u).await?.0}),
     ))
 }
 pub async fn models(State(s): State<App>, _u: User) -> Result {
     let route = shop::route(&s).await?;
     Ok(Json(
-        json!({"models":route.models,"modelSettings":route.settings,"ready":!route.key.is_empty()&&!route.models.is_empty()}),
+        json!({"models":route.models,"modelSettings":models::public_settings(&route.settings),"ready":!route.key.is_empty()&&!route.models.is_empty()}),
     ))
 }

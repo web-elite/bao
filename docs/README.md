@@ -10,6 +10,8 @@ Welcome to the product and engineering documentation for **BAO**, an adaptive AI
 - [Product vision](product/vision.md)
 - [Product requirements (PRD)](product/prd.md)
 - [UX architecture](product/ux-architecture.md)
+[برنامهٔ اجرایی و چک‌لیست پیشرفت بائو](product/plan.fa.md)
+
 - [Product roadmap](product/roadmap.md)
 
 ## Brand and character production

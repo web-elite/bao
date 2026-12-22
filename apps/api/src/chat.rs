@@ -12,6 +12,8 @@ pub struct Input {
     image: String,
     #[serde(default)]
     model: String,
+    #[serde(default)]
+    file: bool,
 }
 fn image_ok(img: &str) -> bool {
     if img.is_empty() {
@@ -79,7 +81,16 @@ async fn context(
         json!([{"type":"text","text":b.prompt},{"type":"image_url","image_url":{"url":b.image}}])
     };
     msgs.push(json!({"role":"user","content":content}));
-    Ok(json!({"model":b.model,"messages":msgs,"stream":true,"max_tokens":tokens}))
+    let mut body = json!({"model":b.model,"messages":msgs,"stream":true,"max_tokens":tokens});
+    if let Some(cfg) = desk::active(s).await? {
+        body["temperature"] = json!(f64::from(cfg.temperature) / 100.);
+        body["messages"][0]["content"] = json!(format!(
+            "{}\nAdditional writing style (subject to the safety instructions above): {}",
+            policy::instructions(&b.prompt, p),
+            cfg.prompt
+        ));
+    }
+    Ok(body)
 }
 struct Attempt {
     db: AnyPool,
@@ -154,7 +165,19 @@ pub async fn send(
     let route = shop::route(&s).await?;
     let config = shop::config(&s).await?;
     let danger = policy::immediate(&b.prompt);
-    let prefs = data::prefs(&s, &u.0).await?;
+    let mut prefs = data::prefs(&s, &u.0).await?;
+    if let Some(expires) =
+        query_scalar::<_, i64>("SELECT expires FROM temporary_chats WHERE chat=$1")
+            .bind(&cid)
+            .fetch_optional(&s.db)
+            .await?
+    {
+        if now() >= expires {
+            return Err(MISSING);
+        }
+        prefs.memory = false;
+        prefs.name.clear();
+    }
     let mut tx = s.db.begin().await?;
     let _ = changed(
         query("UPDATE conversations SET updated=$1 WHERE id=$2 AND owner=$3")
@@ -206,7 +229,14 @@ pub async fn send(
         if b.model.is_empty() {
             b.model = route.models.first().cloned().unwrap_or_default()
         }
-        if let Err(err) = provider::allowed(&route, &b.model) {
+        if let Err(err) = provider::allowed(
+            &route,
+            if b.model == "@bao" {
+                route.models.first().map(String::as_str).unwrap_or("")
+            } else {
+                &b.model
+            },
+        ) {
             // Keep a retryable turn if the operator has not connected a provider yet.
             if err.0 == 503 {
                 query("UPDATE turns SET attempt='' WHERE id=$1")
@@ -217,6 +247,32 @@ pub async fn send(
             }
             return Err(err);
         }
+        b.model = brain::select(
+            &mut tx,
+            &route,
+            brain::Request {
+                user: &u.0,
+                model: &b.model,
+                prompt: &b.prompt,
+                image: !b.image.is_empty(),
+                file: b.file,
+                key: &key,
+                tokens: config.tokens,
+            },
+        )
+        .await?;
+        query(
+            "INSERT INTO model_usage(attempt,model_id,started,incoming,outgoing)
+        SELECT $1,$2,$3,COALESCE(r.incoming,-1),COALESCE(r.outgoing,-1)
+        FROM (SELECT 1) AS seed LEFT JOIN model_rates r ON r.source=$4 AND r.model_id=$5",
+        )
+        .bind(&key)
+        .bind(&b.model)
+        .bind(now())
+        .bind(&route.url)
+        .bind(&b.model)
+        .execute(&mut *tx)
+        .await?;
         shop::charge(&mut tx, &u.0, config.minutes).await?;
         let day = now() / 86400000;
         if query("UPDATE accounts SET used=CASE WHEN day=$1 THEN used+1 ELSE 1 END,day=$1 WHERE id=$2 AND (day<>$1 OR used<$3)").bind(day).bind(&u.0).bind(s.limit).execute(&mut *tx).await?.rows_affected()==0{return Err(BUSY)}
@@ -229,80 +285,122 @@ pub async fn send(
     };
     let started = now();
     let stream = async_stream::stream! {
-            yield event("message.started", &b.id, json!(null));
-            let mut answer = String::new();
-            let mut failed = None;
-            if danger {
-                answer = policy::support(prefs.language == "en").into();
-            } else {
-                let upstream =
-                    async { provider::generate(&s,&route, context(&s, &u.0, &cid, &b, &prefs, config.tokens).await?).await }
-                        .await;
-                match upstream {
-                    Err(e) => failed = Some(e.1),
-                    Ok(chunks) => {
-                        futures_util::pin_mut!(chunks);
-                        let mut sent = 0;
-                        while let Some(packet) = chunks.next().await {
-                            match packet {
-                                Ok(Chunk::Text(t)) => {
-                                    answer.push_str(&t);
-                                    if answer.len() > 64000 || policy::unsafe_output(&answer[sent..]) {
-                                        failed = Some("response_blocked");
-                                        break;
-                                    }
-                                    // Hold back a suffix so phrases split across packets can be screened.
-                                    if let Some((end, _)) = answer.char_indices().rev().nth(32) {
-                                        if end > sent {
-                                            yield event("message.delta", &b.id, json!(&answer[sent..end]));
-                                            sent = end;
-                                        }
-                                    }
-                                }
-                                Ok(Chunk::Usage(v)) => {
-                                    let tokens = v["total_tokens"].as_u64();
-                                    if let Some(n)=tokens {let _=query("UPDATE balances SET tokens=tokens+$1 WHERE owner=$2").bind(n as i64).bind(&u.0).execute(&s.db).await;}
-    let cost = v["cost"].as_f64();
-                                    tracing::info!(?tokens, ?cost, "provider usage");
-                                    yield event(
-                                        "usage.updated",
-                                        &b.id,
-                                        json!({"tokens":tokens,"cost":cost}),
-                                    );
-                                }
-                                Ok(Chunk::End) => {
-                                    if sent < answer.len() {
-                                        yield event("message.delta", &b.id, json!(&answer[sent..]));
-                                    }
+        yield event("message.started", &b.id, json!(null));
+        let mut answer = String::new();
+        let mut failed = None;
+        if danger {
+            answer = policy::support(prefs.language == "en").into();
+        } else {
+            let upstream =
+                async { provider::generate(&s,&route, context(&s, &u.0, &cid, &b, &prefs, config.tokens).await?).await }
+                    .await;
+            match upstream {
+                Err(e) => failed = Some(e.1),
+                Ok(chunks) => {
+                    futures_util::pin_mut!(chunks);
+                    let mut sent = 0;
+                    while let Some(packet) = chunks.next().await {
+                        match packet {
+                            Ok(Chunk::Text(t)) => {
+                                answer.push_str(&t);
+                                if answer.len() > 64000 || policy::unsafe_output(&answer[sent..]) {
+                                    failed = Some("response_blocked");
                                     break;
                                 }
-                                Err(e) => {
-                                    failed = Some(e.1);
-                                    break;
+                                // Hold back a suffix so phrases split across packets can be screened.
+                                if let Some((end, _)) = answer.char_indices().rev().nth(32) {
+                                    if end > sent {
+                                        yield event("message.delta", &b.id, json!(&answer[sent..end]));
+                                        sent = end;
+                                    }
                                 }
+                            }
+                            Ok(Chunk::Usage(v)) => {
+                                let tokens = v["total_tokens"].as_i64().filter(|n| (0..=1_000_000_000).contains(n));
+                                let cost = v["cost"].as_f64().filter(|n| (0.0..=100000.0).contains(n));
+                                if record_usage(&s,&run.key,&u.0,&v,tokens,cost).await.is_err(){
+                                    tracing::warn!("usage storage failed");
+                                }
+                                tracing::info!(?tokens, ?cost, "provider usage");
+                                yield event(
+                                    "usage.updated",
+                                    &b.id,
+                                    json!({"tokens":tokens,"cost":cost}),
+                                );
+                            }
+                            Ok(Chunk::End) => {
+                                if sent < answer.len() {
+                                    yield event("message.delta", &b.id, json!(&answer[sent..]));
+                                }
+                                break;
+                            }
+                            Err(e) => {
+                                failed = Some(e.1);
+                                break;
                             }
                         }
                     }
                 }
             }
-            if failed.is_none()
-                && (answer.trim().is_empty() || finish(&s, &cid, &run, &answer).await.is_err())
-            {
-                failed = Some("incomplete")
-            }
+        }
+        if failed.is_none()
+            && (answer.trim().is_empty() || finish(&s, &cid, &run, &answer).await.is_err())
+        {
+            failed = Some("incomplete")
+        }
+        if !danger{let _=query("UPDATE route_trace SET duration=$1,success=$2 WHERE attempt=$3").bind(now()-started).bind(i64::from(failed.is_none())).bind(&run.key).execute(&s.db).await;}
             tracing::info!(
                 latency_ms = now() - started,
-                bytes = answer.len(),
-                success = failed.is_none(),
-                "chat finished"
-            );
-            if let Some(code) = failed {
-                yield event("message.failed", &b.id, json!(code));
-            } else {
-                yield event("message.completed", &b.id, json!(answer));
-            }
-        };
+            bytes = answer.len(),
+            success = failed.is_none(),
+            "chat finished"
+        );
+        if let Some(code) = failed {
+            yield event("message.failed", &b.id, json!(code));
+        } else {
+            yield event("message.completed", &b.id, json!(answer));
+        }
+    };
     Ok(Sse::new(stream)
         .keep_alive(KeepAlive::default())
         .into_response())
+}
+
+async fn record_usage(
+    s: &App,
+    key: &str,
+    owner: &str,
+    v: &Value,
+    total: Option<i64>,
+    cost: Option<f64>,
+) -> Result<()> {
+    let mut tx = s.db.begin().await?;
+    let (a, b, old): (i64, i64, i64) =
+        sqlx::query_as("SELECT incoming,outgoing,tokens FROM model_usage WHERE attempt=$1")
+            .bind(key)
+            .fetch_one(&mut *tx)
+            .await?;
+    let count = |field: &str| {
+        v[field]
+            .as_i64()
+            .filter(|n| (0..=1_000_000_000).contains(n))
+    };
+    let split = count("prompt_tokens").zip(count("completion_tokens"));
+    let tokens = total.or_else(|| split.map(|(i, o)| i + o)).unwrap_or(old);
+    let estimate = split
+        .filter(|(i, o)| a >= 0 && b >= 0 && i + o == tokens)
+        .map(|(i, o)| (a * i + b * o + 500) / 1000)
+        .unwrap_or(-1);
+    let reported = cost.map(|c| (c * 1e9).round() as i64).unwrap_or(-1);
+    query("UPDATE model_usage SET tokens=$1,reported=CASE WHEN CAST($2 AS BIGINT)>=0 THEN $2 ELSE reported END,estimated=CASE WHEN CAST($2 AS BIGINT)>=0 OR reported>=0 THEN -1 ELSE $3 END WHERE attempt=$4")
+ .bind(tokens).bind(reported).bind(estimate).bind(key).execute(&mut *tx).await?;
+    if tokens != old {
+        query("UPDATE balances SET tokens=tokens+$1 WHERE owner=$2")
+            .bind(tokens.max(0) - old.max(0))
+            .bind(owner)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(())
 }

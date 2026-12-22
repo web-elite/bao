@@ -1340,3 +1340,36 @@ button.bao-picker:is([data-state="open"], :hover, :focus-visible) {
 button.bao-picker.compact:has(.model-label) {
   max-width: min(235px, 40vw);
 }
+
+.usage-report dl,
+.model-prices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.8rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.model-prices {
+  grid-column: 1/-1;
+}
+.model-prices small {
+  grid-column: 1/-1;
+}
+.usage-report section {
+  padding-block: 1rem;
+  overflow-wrap: anywhere;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.usage-report dl > div {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  border-radius: 1rem;
+  padding: 0.85rem;
+}
+.usage-report dd {
+  margin: 0.35rem 0;
+  font-weight: 700;
+}
+.usage-report small {
+  opacity: 0.78;
+}

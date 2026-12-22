@@ -1,3 +1,8 @@
+import { useContent } from "./Desk";
+import { useDrafts } from "./drafts";
+import { Toggle } from "./Surface";
+import { House } from "lucide-react";
+import { Remember, Filters, Shared, Tags, Tools, useLibrary } from "./Library";
 import BounceSidebar from "./farsify/bounce-sidebar";
 import ThoughtLine from "./farsify/thought-line";
 import Magnet from "./farsify/magnet";
@@ -7,6 +12,8 @@ import NotificationBell from "./farsify/notification-bell";
 import { PageTitle } from "./Surface";
 import { Install } from "./Install";
 import { lazy, Suspense } from "react";
+const Space = lazy(() => import("./Space"));
+const Answer = lazy(() => import("./Answer"));
 const Admin = lazy(() => import("./Admin").then((m) => ({ default: m.Admin })));
 import { useEffect, useRef, useState } from "react";
 import {
@@ -92,6 +99,7 @@ export default function App() {
       </main>
     );
   }
+  if (location.pathname === "/shared") return <Shared />;
   return <Client />;
 }
 function Client() {
@@ -264,8 +272,10 @@ function Workspace({
   }, [notice]);
   const [loading, load] = useState(true);
   const [turns, setTurns] = useState<Record<string, Turn[]>>({});
+  const [temporary, temp] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [active, start] = useState("");
+  const [quotaMessage, setQuotaMessage] = useState("");
   const [failed, setFailed] = useState<Record<string, string>>({});
   const [catalog, setCatalog] = useState({
     models: profile.models,
@@ -283,9 +293,7 @@ function Workspace({
         const next = await api<typeof catalog>("/me/models");
         if (live) {
           setCatalog(next);
-          choose((old) =>
-            next.models.includes(old) ? old : next.models[0] || "",
-          );
+          choose((old) => old || next.models[0] || "");
         }
       } catch {
       } finally {
@@ -306,11 +314,73 @@ function Workspace({
   const scroller = useRef<HTMLElement>(null);
   const following = useRef(true);
   const cid = path.match(/^\/chat\/([a-f0-9-]{36})$/)?.[1] || "";
-  const current = chats.find((c) => c.id === cid);
+  const [transient, track] = useState<Record<string, Chat>>({});
+  const current = transient[cid] || chats.find((c) => c.id === cid);
+  useEffect(() => {
+    if (!cid || loading || current) return;
+    let live = true;
+    api<Chat>(base + "/" + cid)
+      .then((row) => {
+        if (live && row.expires) track((old) => ({ ...old, [cid]: row }));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [cid, loading, current]);
+  useEffect(() => {
+    for (const c of Object.values(transient)) {
+      if (c.expires && c.expires <= clock) {
+        if (c.id === cid) go("/");
+        if (active === c.id) abort.current?.abort();
+        track((old) => {
+          const next = { ...old };
+          delete next[c.id];
+          return next;
+        });
+        setTurns((old) => {
+          const next = { ...old };
+          delete next[c.id];
+          return next;
+        });
+        setDrafts((old) => {
+          const next = { ...old };
+          delete next[c.id];
+          return next;
+        });
+      }
+    }
+  }, [clock, transient, cid, active]);
+
   const rows = turns[cid] || [];
   const draft = drafts[cid] || empty;
   const report = (e: unknown) =>
     notify({ type: "error", title: errorText(e, en) });
+  const saveDraft = useDrafts((values) =>
+    setDrafts((old) => {
+      const next = { ...old };
+      for (const [id, d] of Object.entries(values)) {
+        if (
+          !old[id]?.image &&
+          !old[id]?.excerpt &&
+          !transient[id] &&
+          (id || !temporary)
+        )
+          next[id] = d;
+      }
+      return next;
+    }),
+  );
+  useEffect(() => {
+    const warn = () =>
+      notify({
+        type: "error",
+        title: t("پیش‌نویس روی سرور ذخیره نشد.", "Draft sync failed."),
+      });
+    window.addEventListener("draft-error", warn);
+    return () => window.removeEventListener("draft-error", warn);
+  }, [en]);
+  const lib = useLibrary(report, query, path);
   const refresh = async () => records(await api<Entry[]>("/records"));
   const recent = async () => list(await api<Chat[]>(base));
   function go(url: string) {
@@ -331,7 +401,14 @@ function Workspace({
       if (e.key === "Escape") menu(false);
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        go("/");
+        go("/history");
+        requestAnimationFrame(() =>
+          document
+            .querySelector<HTMLInputElement>(
+              'input[type="search" maxLength={100}]',
+            )
+            ?.focus(),
+        );
       }
     };
     const timer = setInterval(() => tick(Date.now()), 30000);
@@ -377,47 +454,111 @@ function Workspace({
   }, [cid, last?.id, last?.answer, active]);
   const modify = (chat: string, fn: (old: Turn[]) => Turn[]) =>
     setTurns((prev) => ({ ...prev, [chat]: fn(prev[chat] || []) }));
-  async function send(retry?: Turn) {
+  const [interrupted, retain] = useState<Record<string, string>>({});
+  async function send(retry?: Turn, branch?: { id: string; turn: Turn }) {
+    if (
+      catalog.ready &&
+      model &&
+      model !== "@bao" &&
+      !catalog.models.includes(model)
+    ) {
+      report(Error("no_model"));
+      return;
+    }
     if (
       (cid && !turns[cid]) ||
       abort.current ||
-      (!retry && !draft.prompt.trim())
+      (!retry &&
+        !branch &&
+        (!draft.prompt.trim() ||
+          (!!draft.excerpt && draft.prompt.length > 950)))
     )
       return;
     const controller = new AbortController();
     abort.current = controller;
-    const chat = cid || crypto.randomUUID();
-    const msg = retry || {
-      ...draft,
-      id: crypto.randomUUID(),
-      created: Date.now(),
-      answer: "",
-      feedback: 0,
-    };
+    const chat = branch?.id || cid || crypto.randomUUID();
+    const msg = branch
+      ? {
+          ...branch.turn,
+          id: crypto.randomUUID(),
+          created: Date.now(),
+          answer: "",
+          feedback: 0,
+        }
+      : retry || {
+          ...draft,
+          prompt: draft.excerpt
+            ? draft.prompt + "\n\n[متن فایل]\n" + draft.excerpt
+            : draft.prompt,
+          file: !!draft.excerpt,
+          id: crypto.randomUUID(),
+          created: Date.now(),
+          answer: "",
+          feedback: 0,
+        };
     const title = Array.from(msg.prompt.trim()).slice(0, 52).join("");
     start(chat);
     setGenerating(msg.id);
     notify(null);
-    if (!retry) {
+    if (branch) {
+      modify(chat, (old) => [...old, msg]);
+      go("/chat/" + chat);
+    } else if (!retry) {
+      if (!current?.expires) saveDraft(cid, "");
       modify(chat, (old) => [...old, msg]);
       setDrafts((old) => ({ ...old, [cid]: empty }));
       if (!cid) {
-        list((old) => [{ id: chat, title, summary: "" }, ...old]);
+        if (temporary) {
+          track((old) => ({
+            ...old,
+            [chat]: {
+              id: chat,
+              title,
+              summary: "",
+              expires: Date.now() + 86400000,
+            },
+          }));
+          temp(false);
+        } else
+          list((old) => [
+            {
+              id: chat,
+              title,
+              summary: "",
+              expires: temporary ? Date.now() + 86400000 : 0,
+            },
+            ...old,
+          ]);
         go("/chat/" + chat);
       }
     }
+    let partial = "";
     const update = (answer: string) =>
       modify(chat, (old) =>
         old.map((m) => (m.id === msg.id ? { ...m, answer } : m)),
       );
+    setQuotaMessage("");
     setFailed((old) => ({ ...old, [msg.id]: "" }));
     update("");
     try {
-      if (!cid || retry) await api(base, "POST", { id: chat, title });
-      await stream(chat, msg, model, controller.signal, update);
+      if (!cid || retry)
+        await api(base, "POST", {
+          id: chat,
+          title,
+          temporary: cid ? !!current?.expires : temporary,
+        });
+      await stream(chat, msg, model, controller.signal, (text) => {
+        partial = text;
+        update(text);
+      });
+      retain((old) => ({ ...old, [msg.id]: "" }));
       void recent().catch(report);
     } catch (e) {
+      if (partial && !(e instanceof Error && e.message === "response_blocked"))
+        retain((old) => ({ ...old, [msg.id]: partial }));
       update("");
+      if (e instanceof Error && e.message === "free_time_over")
+        setQuotaMessage(msg.id);
       setFailed((old) => ({
         ...old,
         [msg.id]: errorText(
@@ -471,6 +612,7 @@ function Workspace({
     notify({ type: "success", title: t("ذخیره شد.", "Saved.") });
   };
   const nav = [
+    ["/home", House, t("خونهٔ بائو", "BAO home")],
     ["/history", History, t("تاریخچه", "History")],
     ["/goals", Target, t("مسیر من", "My journey")],
     ["/privacy", Shield, t("حریم خصوصی و حافظه", "Privacy and memory")],
@@ -490,7 +632,10 @@ function Workspace({
         onClick={() => go("/chat/" + c.id)}
       >
         <MessageCircle size={16} />
-        <span>{c.title}</span>
+        <span>
+          {c.pinned ? "★ " : ""}
+          {c.title}
+        </span>
       </button>
       <button
         className="icon-button"
@@ -508,13 +653,30 @@ function Workspace({
       </button>
     </div>
   );
-  const filtered = chats.filter((c) =>
-    (c.title + " " + c.summary).toLowerCase().includes(query.toLowerCase()),
+  const filtered = chats.filter(
+    (c) =>
+      !!c.archived === lib.archive &&
+      (lib.folder === "*" || lib.folder === "f:" + c.folder) &&
+      (lib.hits.includes(c.id) ||
+        (c.title + " " + c.summary + " " + (c.folder || ""))
+          .toLowerCase()
+          .includes(query.toLowerCase())),
   );
   const dueList = entries.filter(
     (r) => !r.done && r.reminder && +r.reminder <= clock,
   );
   const due = dueList[0];
+  const site = useContent();
+  useEffect(() => {
+    if (site?.title) document.title = site.title;
+    if (site?.description) {
+      const meta =
+        document.querySelector<HTMLMetaElement>('meta[name="description"]') ||
+        document.head.appendChild(document.createElement("meta"));
+      meta.name = "description";
+      meta.content = site.description;
+    }
+  }, [site]);
   const prompts = [
     [Heart, t("فقط می‌خوام حرف بزنم", "I just want to talk")],
     [Compass, t("بین دو انتخاب موندم", "I’m weighing two choices")],
@@ -543,7 +705,6 @@ function Workspace({
         <button className="new-chat-button" onClick={() => go("/")}>
           <Plus size={18} />
           {t("گفتگوی تازه", "New chat")}
-          <span className="shortcut">Ctrl K</span>
         </button>
         <nav>
           <BounceSidebar
@@ -564,7 +725,7 @@ function Workspace({
           {t("گفتگوهای اخیر", "Recent chats")}
         </div>
         <div className="conversation-list">
-          {chats.map(chatItem)}
+          {chats.filter((c) => !c.archived).map(chatItem)}
           {!loading && !chats.length && (
             <p className="empty-list">
               {t(
@@ -647,6 +808,10 @@ function Workspace({
               color="var(--accent)"
             />
           </div>
+        ) : path === "/home" ? (
+          <Suspense fallback={<p>یک لحظه…</p>}>
+            <Space {...{ p, t, go, entries, report, refresh, save }} />
+          </Suspense>
         ) : path === "/history" ? (
           <section className="page history-page">
             <PageTitle kind="history">{section?.[2]}</PageTitle>
@@ -654,12 +819,13 @@ function Workspace({
               type="search"
               aria-label={t("جستجو", "Search")}
               placeholder={t(
-                "جستجو در عنوان و خلاصه",
-                "Search titles and summaries",
+                "جستجو در پیام‌ها و پوشه‌ها · Ctrl K",
+                "Search messages and folders · Ctrl K",
               )}
               value={query}
               onChange={(e) => search(e.target.value)}
             />
+            <Filters {...{ lib, chats, go, t, report }} />
             {!filtered.length && (
               <p>
                 {t("چیزی با این اسم پیدا نکردم.", "No conversations found.")}
@@ -669,6 +835,7 @@ function Workspace({
               <article key={c.id}>
                 {chatItem(c)}
                 <p>{c.summary}</p>
+                <Tags {...{ c, t, report }} refresh={recent} />
               </article>
             ))}
           </section>
@@ -682,6 +849,24 @@ function Workspace({
           />
         ) : (
           <>
+            {current?.expires || (!cid && temporary) ? (
+              <small className="notice">
+                چت موقت از حافظه استفاده نمی‌کنه و بعد از ۲۴ ساعت از بائو حذف
+                می‌شه. سرویس مدل ممکنه پیام رو طبق سیاست خودش نگه داره.
+              </small>
+            ) : null}{" "}
+            {site?.notice && <div className="notice">{site.notice}</div>}{" "}
+            {catalog.ready &&
+              model &&
+              model !== "@bao" &&
+              !catalog.models.includes(model) && (
+                <p role="alert" className="notice">
+                  {t(
+                    "مدلی که انتخاب کردی دیگه در دسترس نیست. لطفاً یه مدل دیگه انتخاب کن.",
+                    "Selected model unavailable. Choose another.",
+                  )}
+                </p>
+              )}{" "}
             {!catalog.ready && (
               <div className="notice disconnected">
                 {t(
@@ -741,33 +926,54 @@ function Workspace({
                       "Whatever’s on your mind, we can work through it together.",
                     )}
                   </p>
+                  {!cid && (
+                    <Toggle
+                      label={t(
+                        "چت موقت · ۲۴ ساعت",
+                        "Temporary chat · 24 hours",
+                      )}
+                      checked={temporary}
+                      onChange={(v) => {
+                        temp(v);
+                        if (v) saveDraft("", "");
+                      }}
+                    />
+                  )}
                   <div className="prompt-grid">
-                    {prompts.map(([Icon, text]) => (
-                      <button
-                        key={text}
-                        className="prompt-card"
-                        onClick={() => {
-                          composer.current?.focus();
-                          setDrafts((old) => ({
-                            ...old,
-                            [cid]: {
-                              ...draft,
-                              prompt: draft.prompt.includes(text)
-                                ? draft.prompt
-                                : [draft.prompt.trim(), text]
-                                    .filter(Boolean)
-                                    .join(" ")
-                                    .slice(0, 6000),
-                            },
-                          }));
-                        }}
-                      >
-                        <span className="prompt-icon">
-                          <Icon size={18} />
-                        </span>
-                        {text}
-                      </button>
-                    ))}
+                    {prompts
+                      .map(
+                        ([Icon, fallback], i) =>
+                          [
+                            Icon,
+                            (!en && site?.prompts[i]?.trim()) || fallback,
+                          ] as const,
+                      )
+                      .map(([Icon, text]) => (
+                        <button
+                          key={text}
+                          className="prompt-card"
+                          onClick={() => {
+                            composer.current?.focus();
+                            setDrafts((old) => ({
+                              ...old,
+                              [cid]: {
+                                ...draft,
+                                prompt: draft.prompt.includes(text)
+                                  ? draft.prompt
+                                  : [draft.prompt.trim(), text]
+                                      .filter(Boolean)
+                                      .join(" ")
+                                      .slice(0, 6000),
+                              },
+                            }));
+                          }}
+                        >
+                          <span className="prompt-icon">
+                            <Icon size={18} />
+                          </span>
+                          {text}
+                        </button>
+                      ))}
                   </div>
                 </div>
               ) : (
@@ -825,14 +1031,76 @@ function Workspace({
                           className="message-body"
                           data-streaming={active === cid && m.id === generating}
                         >
+{m.answer&&m.id===last?.id&&current&&!current.expires&&p.memory&&!active&&!entries.some(e=>e.kind==="memory"&&e.content.startsWith("[از گفتگو · ")&&m.prompt.includes(e.content.split("] ").slice(1).join("] ")))&&<Remember turn={m} {...{t,report,refresh}}/>}
                           {m.answer && (
                             <div
                               className="message-bubble assistant-bubble"
                               dir="auto"
                             >
-                              {m.answer}
+                              {active === cid && generating === m.id ? (
+                                m.answer
+                              ) : (
+                                <Suspense fallback={m.answer}>
+                                  <Answer text={m.answer} />
+                                </Suspense>
+                              )}
                             </div>
                           )}
+                          {m.answer &&
+                            current &&
+                            !current.expires &&
+                            !(active === cid && m.id === generating) && (
+                              <Tools
+                                m={m}
+                                t={t}
+                                report={report}
+                                starred={lib.saved.some((x) => x.id === m.id)}
+                                star={() => lib.favorite(m.id)}
+                                reply={() => {
+                                  setDrafts((old) => ({
+                                    ...old,
+                                    [cid]: {
+                                      ...draft,
+                                      prompt: (
+                                        "«" +
+                                        m.answer.slice(0, 800) +
+                                        "»\n" +
+                                        draft.prompt
+                                      ).slice(0, 6000),
+                                    },
+                                  }));
+                                  composer.current?.focus();
+                                }}
+                                branch={async (regenerate) => {
+                                  if (abort.current) return;
+                                  const r = await api<{ id: string }>(
+                                    "/messages/" + m.id + "/branch",
+                                    "POST",
+                                  );
+                                  if (regenerate) {
+                                    const prior = await api<Turn[]>(
+                                      base + "/" + r.id + "/messages",
+                                    );
+                                    modify(r.id, () => prior);
+                                    await send(undefined, {
+                                      id: r.id,
+                                      turn: m,
+                                    });
+                                    await recent();
+                                    return;
+                                  }
+                                  setDrafts((old) => ({
+                                    ...old,
+                                    [r.id]: {
+                                      prompt: m.prompt,
+                                      image: m.image,
+                                    },
+                                  }));
+                                  go("/chat/" + r.id);
+                                  await recent();
+                                }}
+                              />
+                            )}
                           {active === cid && m.id === generating ? (
                             <div role="status" className="typing">
                               <ThoughtLine
@@ -850,6 +1118,42 @@ function Workspace({
                                 {failed[m.id] ||
                                   t("پاسخ کامل نشد.", "Incomplete response.")}
                               </span>
+                              {interrupted[m.id] && (
+                                <details>
+                                  <summary>
+                                    {t("بخش دریافت‌شده", "Partial reply")}
+                                  </summary>
+                                  <p>{interrupted[m.id]}</p>
+                                  <button
+                                    onClick={() => {
+                                      const prompt =
+                                        t(
+                                          "این جواب نیمه‌کاره رو از همون‌جایی که قطع شد ادامه بده. سؤال من: ",
+                                          "Continue the interrupted answer. Original question: ",
+                                        ) +
+                                        m.prompt.slice(0, 2000) +
+                                        "\n" +
+                                        interrupted[m.id].slice(-3500);
+                                      setDrafts((old) => ({
+                                        ...old,
+                                        [cid]: { ...draft, prompt },
+                                      }));
+                                      composer.current?.focus();
+                                    }}
+                                  >
+                                    {t(
+                                      "ادامه در پیام تازه",
+                                      "Continue in a new message",
+                                    )}
+                                  </button>
+                                </details>
+                              )}
+                              {quotaMessage === m.id && (
+                                <button onClick={() => go("/subscription")}>
+                                  <Crown size={16} />
+                                  {t("دیدن اشتراک‌ها", "View plans")}
+                                </button>
+                              )}
                               <button
                                 disabled={!!active}
                                 onClick={() => send(m)}
@@ -969,7 +1273,15 @@ function Workspace({
               {...{ t, draft, model, choose, report }}
               models={catalog.models}
               modelSettings={catalog.modelSettings}
-              change={(value) => setDrafts((old) => ({ ...old, [cid]: value }))}
+              change={(value) => {
+                if (
+                  !current?.expires &&
+                  (cid || !temporary) &&
+                  (!cid || current)
+                )
+                  saveDraft(cid, value.prompt);
+                setDrafts((old) => ({ ...old, [cid]: value }));
+              }}
               send={() => send()}
               stop={active ? () => abort.current?.abort() : undefined}
             />

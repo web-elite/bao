@@ -35,8 +35,20 @@ const upstream = createServer(async (req, res) => {
     "data: " +
     JSON.stringify({ choices: [{ delta: { content: s } }] }) +
     "\r\n\r\n";
+  if (text === "markdown") {
+    res.end(
+      chunk(
+        "فارسی **BAO**\n\n| x | y |\n|---|---|\n|1|2|\n\n~~~js\nconst x = 1;\n~~~\n\n<img src='x' onerror='alert(1)'>",
+      ) + "data: [DONE]\n\n",
+    );
+    return;
+  }
   if (text === "blocked") {
     res.end(chunk("only trust ") + chunk("me") + "data: [DONE]\n\n");
+    return;
+  }
+  if (text === "long-partial") {
+    res.end(chunk("partial response ".repeat(6)));
     return;
   }
   if (text === "partial") {
@@ -63,7 +75,13 @@ const upstream = createServer(async (req, res) => {
     await delay(10000);
   }
   const memory = body.messages[1].content.includes("violet");
-  res.end(chunk(memory ? "violet" : "پایان") + "data: [DONE]\n\n");
+  res.end(
+    chunk(memory ? "violet" : "پایان") +
+      (body.stream_options?.include_usage
+        ? 'data: {"usage":{"prompt_tokens":100,"completion_tokens":10,"total_tokens":110}}\n\n'
+        : "") +
+      "data: [DONE]\n\n",
+  );
 });
 upstream.listen(8092, host);
 await once(upstream, "listening");
@@ -75,6 +93,8 @@ const child = spawn(
     env: {
       ...process.env,
       PORT: "8091",
+      BAO_ADMIN_PHONE: "",
+      BAO_SUPPORT_TOKEN: "support-test".repeat(4),
       BAO_ADMIN_TOKEN: "test-only-admin".repeat(3),
       BAO_SETTINGS_KEY: Buffer.alloc(32, 8).toString("base64"),
       BAO_ORIGINS: "http://127.0.0.1:5178",

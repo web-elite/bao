@@ -68,6 +68,7 @@ jobs:
           curl -fsS http://127.0.0.1:8080/admin | grep -q 'id="root"'
           curl -fsS http://127.0.0.1:8080/api/v1/auth/options | grep -q '"google"'
           docker compose exec -T bao test -s /data/bao.sqlite
+          docker compose exec -T bao sh -c 'test -s /backups/daily/bao-*.sqlite'
 
       - name: Publish verified build
         if: github.event_name != 'pull_request'

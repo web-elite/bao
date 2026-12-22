@@ -154,6 +154,20 @@ pub async fn options(State(s): State<App>) -> Result {
     ))
 }
 pub fn admin(s: &App, headers: &HeaderMap) -> Result<()> {
+    if identity::admin_phone().is_some() {
+        let supplied = headers
+            .get("x-bao-admin")
+            .and_then(|v| v.to_str().ok())
+            .ok_or(AUTH)?;
+        if s.challenges.operator(supplied) {
+            return s.rate("admin-session".into(), 120);
+        }
+        primary(s, headers)?;
+        return Err(Error(403, "admin_otp_required"));
+    }
+    primary(s, headers)
+}
+pub fn primary(s: &App, headers: &HeaderMap) -> Result<()> {
     s.rate("admin".into(), 120)?;
     let supplied = headers.get("x-bao-admin").ok_or(AUTH)?.as_bytes();
     if s.admin_token.len() < 32 {
@@ -164,6 +178,9 @@ pub fn admin(s: &App, headers: &HeaderMap) -> Result<()> {
     hmac::verify(&key, supplied, tag.as_ref()).map_err(|_| AUTH)
 }
 pub async fn status(State(s): State<App>, headers: HeaderMap) -> Result {
+    if desk::staff(&headers) {
+        return Ok(Json(json!({"support":true})));
+    }
     admin(&s, &headers)?;
     let users: i64 = query_scalar("SELECT COUNT(*) FROM accounts")
         .fetch_one(&s.db)

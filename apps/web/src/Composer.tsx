@@ -1,10 +1,11 @@
+import { readAttachment } from "./attachments";
 import type { Profile } from "./api";
 import { Picker } from "./Picker";
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { ArrowUp, Square, ImagePlus, X } from "lucide-react";
 import type { Translate } from "./Personal";
 import { Voice } from "./Voice";
-export type Draft = { prompt: string; image: string };
+export type Draft = { excerpt?: string; prompt: string; image: string };
 export default function Composer({
   inputRef,
   t,
@@ -32,15 +33,72 @@ export default function Composer({
 }) {
   const latest = useRef(draft);
   latest.current = draft;
+  const [online, connect] = useState(navigator.onLine),
+    [reading, load] = useState(false);
+  useEffect(() => {
+    const sync = () => connect(navigator.onLine);
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
+  async function attach(file?: File) {
+    if (!file || reading) return;
+    load(true);
+    try {
+      const data = await readAttachment(file);
+      change({ ...latest.current, ...data });
+    } catch {
+      report(Error("bad_file"));
+    } finally {
+      load(false);
+    }
+  }
   return (
     <footer className="composer-area">
       <form
         className="composer"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          void attach(e.dataTransfer.files[0]);
+        }}
+        onPaste={(e) => {
+          if (e.clipboardData.files.length) {
+            e.preventDefault();
+            void attach(e.clipboardData.files[0]);
+          }
+        }}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!stop) send();
+          if (!stop && online && !reading) send();
         }}
       >
+        {!online && (
+          <small role="status">
+            {t(
+              "آفلاینی. پیام رو بعد از اتصال بفرست.",
+              "Offline. Send once reconnected.",
+            )}
+          </small>
+        )}
+        {reading && <small role="status">دارم فایل رو می‌خونم…</small>}
+        {draft.excerpt && (
+          <details>
+            <summary>
+              متن فایل · فقط این بخش فرستاده می‌شه (حداکثر ۵۰۰۰ نویسه)
+            </summary>
+            <p style={{ maxHeight: 100, overflow: "auto" }}>{draft.excerpt}</p>
+            <button
+              type="button"
+              onClick={() => change({ ...draft, excerpt: undefined })}
+            >
+              حذف فایل
+            </button>
+          </details>
+        )}
         {draft.image && (
           <div className="actions">
             <img src={draft.image} width="64" alt={t("پیوست", "Attachment")} />
@@ -57,7 +115,7 @@ export default function Composer({
           ref={inputRef}
           aria-label={t("پیام", "Message")}
           rows={1}
-          maxLength={6000}
+          maxLength={draft.excerpt ? 950 : 6000}
           value={draft.prompt}
           placeholder={t("چی توی ذهنته؟", "What’s on your mind?")}
           onChange={(e) => change({ ...draft, prompt: e.target.value })}
@@ -68,7 +126,7 @@ export default function Composer({
               !e.nativeEvent.isComposing
             ) {
               e.preventDefault();
-              if (!stop) send();
+              if (!stop && online && !reading) send();
             }
           }}
         />
@@ -77,27 +135,14 @@ export default function Composer({
             <label className="attach">
               <ImagePlus size={19} />
               <input
-                aria-label={t("تصویر", "Image")}
+                aria-label={t("تصویر، فایل متنی یا PDF", "Image, text or PDF")}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/jpeg,image/png,image/webp,.txt,.pdf"
+                title="تصویر، TXT یا PDF تا ۱٫۵ مگابایت"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
-                  if (!file) return;
-                  if (
-                    file.size > 1500000 ||
-                    !["image/jpeg", "image/png", "image/webp"].includes(
-                      file.type,
-                    )
-                  ) {
-                    report(Error("image"));
-                    return;
-                  }
-                  const reader = new FileReader();
-                  reader.onerror = () => report(Error("image"));
-                  reader.onload = () =>
-                    change({ ...latest.current, image: String(reader.result) });
-                  reader.readAsDataURL(file);
+                  void attach(file);
                 }}
               />
             </label>
@@ -120,11 +165,14 @@ export default function Composer({
                 value={model}
                 dir="ltr"
                 onChange={choose}
-                options={models.map((m) => [
-                  m,
-                  modelSettings?.[m]?.name || m,
-                  modelSettings?.[m]?.badge,
-                ])}
+                options={[
+                  ["@bao", t("انتخاب هوشمند بائو", "BAO Smart")],
+                  ...models.map((m): [string, string, string?] => [
+                    m,
+                    modelSettings?.[m]?.name || m,
+                    modelSettings?.[m]?.badge,
+                  ]),
+                ]}
               />
             )}
           </div>
@@ -146,7 +194,12 @@ export default function Composer({
               key="send"
               className="send-button"
               aria-label={t("ارسال", "Send")}
-              disabled={!draft.prompt.trim()}
+              disabled={
+                !draft.prompt.trim() ||
+                reading ||
+                !online ||
+                (!!draft.excerpt && draft.prompt.length > 950)
+              }
             >
               <ArrowUp size={20} />
             </button>

@@ -364,7 +364,11 @@ test("shop approvals, profile, Jalali and routing", async ({ page }) => {
   await page.goto("/");
   const models = page.getByRole("combobox", { name: "مدل" });
   await models.click();
-  await expect(page.getByRole("option")).toHaveText(["fixture", "fixture-two"]);
+  await expect(page.getByRole("option")).toHaveText([
+    "انتخاب هوشمند بائو",
+    "fixture",
+    "fixture-two",
+  ]);
   await page.keyboard.press("End");
   await expect(page.getByRole("option", { name: "fixture-two" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -375,15 +379,37 @@ test("shop approvals, profile, Jalali and routing", async ({ page }) => {
   await page.getByLabel("Admin token").fill("test-only-admin".repeat(3));
   await page.getByRole("button", { name: "Open admin" }).click();
   const summaries = page.locator(".model-summary");
+  const all = page.getByRole("checkbox", { name: "انتخاب همه نتایج" });
+  const searchModels = page.getByLabel("جستجوی مدل");
+  await searchModels.fill("fixture-two");
+  await all.check();
+  await expect(page.locator(".model-scroll tbody input:checked")).toHaveCount(1);
+  await searchModels.clear();
+  await expect(all).not.toBeChecked();
+  await all.check();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByText("غیرفعال‌سازی گروهی", { exact: true }).click();
+  await expect(page.locator(".model-scroll [data-enabled=false]")).toHaveCount(
+    2,
+  );
+  await all.check();
+  await page.getByText("فعال‌سازی گروهی", { exact: true }).click();
+  await expect(page.locator(".model-scroll [data-enabled=true]")).toHaveCount(
+    2,
+  );
   await summaries.first().click();
   await page.getByLabel("نام نمایشی").fill("همراه من");
+  await page.getByLabel("تعرفهٔ ورودی").fill("2");
+  await page.getByLabel("تعرفهٔ خروجی").fill("5");
   await page.getByLabel("نشان مدل").fill("سریع");
   await page.getByRole("button", { name: "ذخیره مدل" }).click();
   await expect(summaries.first()).toContainText("همراه من");
   await summaries.nth(1).click();
   await page.getByRole("switch", { name: "فعال برای چت" }).click();
   await page.getByRole("button", { name: "ذخیره مدل" }).click();
-  await expect(summaries.nth(1)).toContainText("غیرفعال");
+  await expect(summaries.nth(1).locator("xpath=ancestor::tr")).toContainText(
+    "غیرفعال",
+  );
   const { id } = await post("conversations", { title: "disabled model" });
   const rejected = await page.request.post(
     "/api/v1/conversations/" + id + "/messages",
@@ -397,11 +423,17 @@ test("shop approvals, profile, Jalali and routing", async ({ page }) => {
   await expect(models).toContainText("همراه من");
   await expect(models.locator("small")).toHaveText("سریع");
   await models.click();
-  await expect(page.getByRole("option")).toHaveCount(1);
+  await expect(page.getByRole("option")).toHaveCount(2);
   await page.keyboard.press("Escape");
   await page.locator("textarea").fill("سلام");
   await page.locator("textarea").press("Enter");
-  await expect(page.locator(".assistant-bubble")).toBeVisible();
+  await expect(page.locator(".assistant-bubble")).toContainText("پایان");
+  await page.goto("/admin?lang=en");
+  await page.getByLabel("Admin token").fill("test-only-admin".repeat(3));
+  await page.getByRole("button", { name: "Open admin" }).click();
+  await expect(page.locator(".usage-report")).toContainText(
+    (0.00025).toLocaleString("fa", { maximumFractionDigits: 9 }),
+  );
 });
 
 test("install metadata and offline launch", async ({ page }) => {

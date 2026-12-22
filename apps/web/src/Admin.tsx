@@ -1,3 +1,6 @@
+import { Fragment } from "react";
+import { Tickets, Publishing } from "./Desk";
+import { Capabilities, Traces } from "./Brain";
 import type { ModelPreference } from "./api";
 import StatusMark from "./farsify/status-mark";
 import { Panel, Toggle } from "./Surface";
@@ -34,6 +37,7 @@ type Config = {
 };
 type Provider = "sms" | "google" | "omni";
 type Status = {
+  support?: boolean;
   users: number;
   conversations: number;
   messages: number;
@@ -264,12 +268,15 @@ export function Admin({ t, en }: { t: Translate; en: boolean }) {
     ["home", "نمای کلی", LayoutDashboard],
     ["omni", "اتصال و مدل‌ها", Boxes],
     ["users", "کاربران و حافظه", UsersRound],
+    ["desk", "پشتیبانی و محتوا", MessageCircle],
     ["orders", "پرداخت‌ها", Receipt],
     ["catalog", "فروشگاه و محدودیت‌ها", Store],
     ["sms", "ملی‌پیامک", Smartphone],
     ["google", "ورود گوگل", KeyRound],
   ] as const;
   const [key, setKey] = useState("");
+  const [otp, verify] = useState(false),
+    [code, enter] = useState("");
   const [data, setData] = useState<Status>();
   const [error, setError] = useState("");
   const [busy, lock] = useState(false);
@@ -279,9 +286,37 @@ export function Admin({ t, en }: { t: Translate; en: boolean }) {
     setError("");
     lock(true);
     try {
-      setData(await api<Status>("/admin/status", "GET", undefined, key));
+      let credential = key;
+      if (otp) {
+        const r = await api<{ token: string }>(
+          "/admin/login",
+          "POST",
+          { code },
+          key,
+        );
+        credential = r.token;
+      }
+      const status = await api<Status>(
+        "/admin/status",
+        "GET",
+        undefined,
+        credential,
+      );
+      setKey(credential);
+      verify(false);
+      enter("");
+      setData(status);
     } catch (e) {
       setData(undefined);
+      if (e instanceof Error && e.message === "admin_otp_required") {
+        try {
+          await api("/admin/login", "POST", {}, key);
+          verify(true);
+        } catch (err) {
+          setError(errorText(err, en));
+        }
+        return;
+      }
       setError(
         (e as Error).message === "unauthorized"
           ? t(
@@ -309,6 +344,7 @@ export function Admin({ t, en }: { t: Translate; en: boolean }) {
         {data && (
           <button
             onClick={() => {
+              void api("/admin/logout", "POST", {}, key).catch(() => {});
               setKey("");
               go("home");
               setData(undefined);
@@ -328,11 +364,41 @@ export function Admin({ t, en }: { t: Translate; en: boolean }) {
               dir="ltr"
               autoComplete="off"
               value={key}
-              onChange={(e) => setKey(e.target.value)}
+              onChange={(e) => {
+                setKey(e.target.value);
+                verify(false);
+                enter("");
+              }}
               minLength={32}
               required
             />
           </label>
+          {otp && (
+            <>
+              <label>
+                {t("کد پیامک مدیر", "Admin SMS code")}
+                <input
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  minLength={6}
+                  maxLength={6}
+                  required
+                  value={code}
+                  onChange={(e) => enter(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  verify(false);
+                  enter("");
+                  setError("");
+                }}
+              >
+                {t("برگشت به ورود", "Back to login")}
+              </button>
+            </>
+          )}
           <button className="primary" disabled={busy}>
             {t("ورود به پنل", "Open admin")}
           </button>
@@ -340,133 +406,308 @@ export function Admin({ t, en }: { t: Translate; en: boolean }) {
         </form>
       ) : (
         <>
-          <div className="admin-metrics">
-            {(
-              [
-                [UsersRound, t("کاربران", "Accounts"), data.users],
-                [MessagesSquare, t("گفتگوها", "Chats"), data.conversations],
-                [MessageCircle, t("پیام‌ها", "Messages"), data.messages],
-              ] as const
-            ).map(([Icon, label, value]) => (
-              <Panel key={label} className="stat-panel">
-                <Icon size={19} />
-                <span>{label}</span>
-                <strong>
-                  <Counter
-                    duration={0.4}
-                    motionBlur={false}
-                    value={value}
-                    locale={t("fa", "en")}
-                    fontSize={29}
-                    fontWeight={800}
-                  />
-                </strong>
-              </Panel>
-            ))}
-          </div>
-          <nav className="admin-links" aria-label="بخش‌های مدیریت">
-            {menu.map(([id, label, Icon]) => (
-              <button
-                key={id}
-                aria-current={tab === id ? "page" : undefined}
-                onClick={() => {
-                  go(id);
-                  window.scrollTo(0, 0);
-                }}
-              >
-                <Icon size={18} />
-                {label}
-              </button>
-            ))}
-          </nav>
-          <div className="console-body">
-            {tab === "home" && (
-              <>
-                <section className="admin-activity">
-                  <h3>فعالیت بائو</h3>
-                  {[
-                    [t("گفتگوها", "Chats"), data.conversations],
-                    [t("پیام‌ها", "Messages"), data.messages],
-                  ].map(([label, count]) => (
-                    <div key={label} className="activity-row">
-                      <span>{label}</span>
-                      <div className="activity-track">
-                        <div
-                          style={{
-                            width:
-                              (Number(count) * 100) /
-                                Math.max(1, data.conversations, data.messages) +
-                              "%",
-                          }}
-                        />
-                      </div>
-                      <b>{count.toLocaleString(en ? "en" : "fa")}</b>
-                    </div>
-                  ))}
-                </section>
-                <h3>وضعیت سرویس‌ها</h3>
-                <div className="service-list">
-                  {(["omni", "sms", "google"] as const).map((id, i) => (
-                    <button key={id} onClick={() => go(id)}>
-                      <strong>
-                        {["OmniRoute", "ملی‌پیامک", "ورود گوگل"][i]}
-                      </strong>
-                      <span data-ready={data[id].enabled}>
-                        <span aria-hidden="true">
-                          <StatusMark
-                            status={data[id].enabled ? "done" : "pending"}
-                            size={16}
-                            doneColor="var(--accent)"
-                          />
-                        </span>
-                        {data[id].enabled ? "فعال" : "غیرفعال"}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {!data.writable && (
-              <p role="alert">
-                {t(
-                  "برای ذخیره، BAO_SETTINGS_KEY رو روی سرور تنظیم کن.",
-                  "Configure BAO_SETTINGS_KEY on the server to save changes.",
-                )}
-              </p>
-            )}
-            {(["sms", "google", "omni"] as const).map((provider) => (
-              <div key={provider} hidden={tab !== provider}>
-                <Integration
-                  en={en}
-                  key={provider}
-                  t={t}
-                  provider={provider}
-                  cfg={data[provider]}
-                  writable={data.writable}
-                  save={async (values) => {
-                    const next = await api<Config>(
-                      "/admin/" + provider,
-                      "POST",
-                      values,
-                      key,
-                    );
-                    setData((d) => d && { ...d, [provider]: next });
-                  }}
-                />
+          {data.support ? (
+            <Tickets token={key} />
+          ) : (
+            <>
+              {" "}
+              <div className="admin-metrics">
+                {(
+                  [
+                    [UsersRound, t("کاربران", "Accounts"), data.users],
+                    [MessagesSquare, t("گفتگوها", "Chats"), data.conversations],
+                    [MessageCircle, t("پیام‌ها", "Messages"), data.messages],
+                  ] as const
+                ).map(([Icon, label, value]) => (
+                  <Panel key={label} className="stat-panel">
+                    <Icon size={19} />
+                    <span>{label}</span>
+                    <strong>
+                      <Counter
+                        duration={0.4}
+                        motionBlur={false}
+                        value={value}
+                        locale={t("fa", "en")}
+                        fontSize={29}
+                        fontWeight={800}
+                      />
+                    </strong>
+                  </Panel>
+                ))}
               </div>
-            ))}
-            <Management token={key} section={tab} />
-            {(tab === "home" || tab === "omni") && (
-              <ModelList token={key} status={data} />
-            )}
-          </div>
+              <nav className="admin-links" aria-label="بخش‌های مدیریت">
+                {menu.map(([id, label, Icon]) => (
+                  <button
+                    key={id}
+                    aria-current={tab === id ? "page" : undefined}
+                    onClick={() => {
+                      go(id);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <Icon size={18} />
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              <div className="console-body">
+                {tab === "desk" && (
+                  <>
+                    <Publishing token={key} />
+                    <Tickets token={key} />
+                  </>
+                )}
+                {tab === "home" && (
+                  <>
+                    <section className="admin-activity">
+                      <h3>فعالیت بائو</h3>
+                      {[
+                        [t("گفتگوها", "Chats"), data.conversations],
+                        [t("پیام‌ها", "Messages"), data.messages],
+                      ].map(([label, count]) => (
+                        <div key={label} className="activity-row">
+                          <span>{label}</span>
+                          <div className="activity-track">
+                            <div
+                              style={{
+                                width:
+                                  (Number(count) * 100) /
+                                    Math.max(
+                                      1,
+                                      data.conversations,
+                                      data.messages,
+                                    ) +
+                                  "%",
+                              }}
+                            />
+                          </div>
+                          <b>{count.toLocaleString(en ? "en" : "fa")}</b>
+                        </div>
+                      ))}
+                    </section>
+                    <h3>وضعیت سرویس‌ها</h3>
+                    <div className="service-list">
+                      {(["omni", "sms", "google"] as const).map((id, i) => (
+                        <button key={id} onClick={() => go(id)}>
+                          <strong>
+                            {["OmniRoute", "ملی‌پیامک", "ورود گوگل"][i]}
+                          </strong>
+                          <span data-ready={data[id].enabled}>
+                            <span aria-hidden="true">
+                              <StatusMark
+                                status={data[id].enabled ? "done" : "pending"}
+                                size={16}
+                                doneColor="var(--accent)"
+                              />
+                            </span>
+                            {data[id].enabled ? "فعال" : "غیرفعال"}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {!data.writable && (
+                  <p role="alert">
+                    {t(
+                      "برای ذخیره، BAO_SETTINGS_KEY رو روی سرور تنظیم کن.",
+                      "Configure BAO_SETTINGS_KEY on the server to save changes.",
+                    )}
+                  </p>
+                )}
+                {(["sms", "google", "omni"] as const).map((provider) => (
+                  <div key={provider} hidden={tab !== provider}>
+                    <Integration
+                      en={en}
+                      key={provider}
+                      t={t}
+                      provider={provider}
+                      cfg={data[provider]}
+                      writable={data.writable}
+                      save={async (values) => {
+                        const next = await api<Config>(
+                          "/admin/" + provider,
+                          "POST",
+                          values,
+                          key,
+                        );
+                        setData((d) => d && { ...d, [provider]: next });
+                      }}
+                    />
+                  </div>
+                ))}
+                {tab === "home" && (
+                  <>
+                    <Usage token={key} />
+                    <Traces token={key} />
+                  </>
+                )}
+                <Management token={key} section={tab} />
+                {(tab === "home" || tab === "omni") && (
+                  <ModelList token={key} status={data} />
+                )}
+              </div>
+            </>
+          )}
         </>
       )}
     </section>
   );
 }
 
+type Rate = [string, number, number, number];
+type UsageRow = [
+  string,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
+function Usage({ token }: { token: string }) {
+  const [rows, setRows] = useState<UsageRow[]>([]);
+  const [error, setError] = useState("");
+  const [version, refresh] = useState(0);
+  const [busy, lock] = useState(true);
+  useEffect(() => {
+    let live = true;
+    lock(true);
+    setError("");
+    api<UsageRow[]>("/admin/usage", "GET", undefined, token)
+      .then((r) => {
+        if (live) setRows(r);
+      })
+      .catch((e) => {
+        if (live) setError(errorText(e, false));
+      })
+      .finally(() => {
+        if (live) lock(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [token, version]);
+  const n = (v: number) => v.toLocaleString("fa");
+  const dollars = (v: number) =>
+    (v / 1e9).toLocaleString("fa", { maximumFractionDigits: 9 }) + " دلار";
+  return (
+    <article className="integration usage-report">
+      <header>
+        <h3>مصرف مدل‌ها در ۳۰ روز گذشته</h3>
+        <button disabled={busy} onClick={() => refresh((v) => v + 1)}>
+          <RefreshCw size={16} className={busy ? "spin" : ""} />
+          به‌روزرسانی مصرف
+        </button>
+      </header>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !rows.length ? (
+        <p role="status">
+          {busy
+            ? "دارم آمار رو می‌گیرم…"
+            : "بعد از اولین درخواست، مصرف مدل‌ها اینجا میاد."}
+        </p>
+      ) : (
+        <>
+          <p>
+            هر تلاش دوباره جدا حساب می‌شه. هزینهٔ نامعلوم می‌تونه مربوط به
+            درخواست در حال اجرا یا بدون گزارش باشه.
+          </p>
+          {rows.map(
+            ([
+              id,
+              count,
+              tokens,
+              missing,
+              actual,
+              estimate,
+              unknown,
+              reported,
+            ]) => (
+              <section key={id}>
+                <strong>
+                  <bdi>{id}</bdi> · {n(count)} درخواست
+                </strong>
+                <dl>
+                  {[
+                    [
+                      "توکن گزارش‌شده",
+                      missing === count ? "نامعلوم" : n(tokens),
+                      n(missing) + " درخواست بدون آمار",
+                    ],
+                    [
+                      "هزینهٔ اعلام‌شده",
+                      reported ? dollars(actual) : "—",
+                      n(reported) + " درخواست",
+                    ],
+                    [
+                      "برآورد با تعرفه",
+                      count - unknown - reported ? dollars(estimate) : "—",
+                      n(count - unknown - reported) + " درخواست",
+                    ],
+                    [
+                      "هزینهٔ نامعلوم",
+                      n(unknown) + " درخواست",
+                      unknown ? "در جمع هزینه نیست" : "",
+                    ],
+                  ].map(([label, value, hint]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                      <small>{hint}</small>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ),
+          )}
+        </>
+      )}
+    </article>
+  );
+}
 function ModelList({ token, status }: { token: string; status: Status }) {
+  const [picked, pick] = useState(new Set<string>());
+  const [saving, setSaving] = useState(false);
+  const [notice, notify] = useState("");
+  async function applyBatch(enabled: boolean) {
+    const ids = Array.from(picked);
+    if (
+      !enabled &&
+      !window.confirm(ids.length.toLocaleString("fa") + " مدل غیرفعال بشه؟")
+    )
+      return;
+    setSaving(true);
+    notify("");
+    try {
+      await api("/admin/models/batch", "POST", { source, ids, enabled }, token);
+      setSettings((old) => {
+        const next = { ...old };
+        for (const id of ids)
+          next[id] = {
+            name: "",
+            badge: "",
+            ...(Object.hasOwn(old, id) ? old[id] : {}),
+            enabled,
+          };
+        return next;
+      });
+      pick(new Set());
+      notify(
+        ids.length.toLocaleString("fa") +
+          " مدل " +
+          (enabled ? "فعال" : "غیرفعال") +
+          " شد.",
+      );
+    } catch (e) {
+      notify(errorText(e, false));
+    } finally {
+      setSaving(false);
+    }
+  }
+  const [rates, setRates] = useState<Rate[]>([]);
   const [settings, setSettings] = useState<Record<string, ModelPreference>>({});
   const [source, setSource] = useState("");
   const [editing, edit] = useState("");
@@ -479,10 +720,13 @@ function ModelList({ token, status }: { token: string; status: Status }) {
     let live = true;
     fail("");
     update([]);
+    pick(new Set());
+    notify("");
     lock(false);
     edit("");
     lock(true);
     api<{
+      rates: Rate[];
       models: string[];
       source: string;
       settings: Record<string, ModelPreference>;
@@ -490,6 +734,7 @@ function ModelList({ token, status }: { token: string; status: Status }) {
       .then((r) => {
         if (live) {
           update(r.models);
+          setRates(r.rates);
           setSource(r.source);
           setSettings(r.settings);
         }
@@ -519,7 +764,10 @@ function ModelList({ token, status }: { token: string; status: Status }) {
           {list.length.toLocaleString("fa")}
         </h3>
         {status.omni.enabled && (
-          <button disabled={busy} onClick={() => reload((v) => v + 1)}>
+          <button
+            disabled={busy || saving}
+            onClick={() => reload((v) => v + 1)}
+          >
             <RefreshCw size={16} className={busy ? "spin" : ""} />
             همگام‌سازی
           </button>
@@ -537,49 +785,152 @@ function ModelList({ token, status }: { token: string; status: Status }) {
               aria-label="جستجوی مدل"
               placeholder="جستجوی مدل"
               value={query}
-              onChange={(e) => search(e.target.value)}
+              disabled={saving}
+              onChange={(e) => {
+                search(e.target.value);
+                pick(new Set());
+                notify("");
+                edit("");
+              }}
             />
           </label>
-          <ul>
-            {visible.map((m) => (
-              <li key={m}>
-                <button
-                  className="model-summary"
-                  aria-expanded={editing === m}
-                  onClick={() => edit(editing === m ? "" : m)}
-                >
-                  <span>
-                    <bdi>{settings[m]?.name || m}</bdi>
-                    {settings[m]?.badge && <small>{settings[m].badge}</small>}
-                  </span>
-                  <span data-enabled={settings[m]?.enabled !== false}>
-                    {settings[m]?.enabled === false ? "غیرفعال" : "فعال"} ·
-                    ویرایش
-                  </span>
-                </button>
-                {editing === m && (
-                  <ModelEditor
-                    id={m}
-                    initial={
-                      Object.hasOwn(settings, m)
-                        ? settings[m]
-                        : { enabled: true, name: "", badge: "" }
-                    }
-                    save={async (pref) => {
-                      const result = await api<ModelPreference>(
-                        "/admin/models",
-                        "POST",
-                        { source, id: m, settings: pref },
-                        token,
-                      );
-                      setSettings((old) => ({ ...old, [m]: result }));
-                      return result;
-                    }}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
+          <div className="bulk-tools">
+            <span aria-live="polite">
+              {picked.size.toLocaleString("fa")} از{" "}
+              {visible.length.toLocaleString("fa")} انتخاب شده
+            </span>
+            <button
+              disabled={saving || !picked.size || !!editing}
+              onClick={() => applyBatch(true)}
+            >
+              فعال‌سازی گروهی
+            </button>
+            <button
+              disabled={saving || !picked.size || !!editing}
+              onClick={() => applyBatch(false)}
+            >
+              غیرفعال‌سازی گروهی
+            </button>
+          </div>
+          {notice && <p role="status">{notice}</p>}
+          <div className="model-scroll">
+            <table aria-label="مدیریت مدل‌ها">
+              <thead>
+                <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      aria-label="انتخاب همه نتایج"
+                      disabled={!visible.length || saving || !!editing}
+                      checked={
+                        !!visible.length && picked.size === visible.length
+                      }
+                      ref={(el) => {
+                        if (el)
+                          el.indeterminate =
+                            picked.size > 0 && picked.size < visible.length;
+                      }}
+                      onChange={(e) => {
+                        pick(new Set(e.target.checked ? visible : []));
+                        notify("");
+                      }}
+                    />
+                  </th>
+                  <th>مدل و نشان</th>
+                  <th>وضعیت</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((m) => (
+                  <Fragment key={m}>
+                    <tr aria-selected={picked.has(m)}>
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={"انتخاب " + m}
+                          checked={picked.has(m)}
+                          disabled={saving || !!editing}
+                          onChange={(e) => {
+                            const next = new Set(picked);
+                            if (e.target.checked) next.add(m);
+                            else next.delete(m);
+                            pick(next);
+                            notify("");
+                          }}
+                        />
+                      </td>
+                      <td>
+                        <button
+                          className="model-summary"
+                          disabled={saving}
+                          aria-expanded={editing === m}
+                          onClick={() => edit(editing === m ? "" : m)}
+                        >
+                          <span>
+                            <bdi
+                              style={{
+                                borderInlineStart: settings[m]?.rules
+                                  ? "3px solid " + settings[m].rules?.color
+                                  : undefined,
+                              }}
+                            >
+                              {settings[m]?.rules?.icon}{" "}
+                              {settings[m]?.name || m}
+                            </bdi>{" "}
+                            {settings[m]?.rules?.group}
+                            {settings[m]?.badge && (
+                              <small>{settings[m].badge}</small>
+                            )}
+                          </span>
+                          <span>ویرایش</span>
+                        </button>
+                      </td>
+                      <td>
+                        <span data-enabled={settings[m]?.enabled !== false}>
+                          {settings[m]?.enabled === false ? "غیرفعال" : "فعال"}
+                        </span>
+                      </td>
+                    </tr>
+                    {editing === m && (
+                      <tr>
+                        <td colSpan={3}>
+                          <ModelEditor
+                            rate={rates.find((r) => r[0] === m)}
+                            id={m}
+                            initial={
+                              Object.hasOwn(settings, m)
+                                ? settings[m]
+                                : { enabled: true, name: "", badge: "" }
+                            }
+                            save={async (pref, prices) => {
+                              const result = await api<ModelPreference>(
+                                "/admin/models",
+                                "POST",
+                                {
+                                  source,
+                                  id: m,
+                                  settings: pref,
+                                  rates: prices,
+                                },
+                                token,
+                              );
+                              if (prices)
+                                setRates((old) => [
+                                  ...old.filter((r) => r[0] !== m),
+                                  [m, ...prices, Date.now()],
+                                ]);
+                              setSettings((old) => ({ ...old, [m]: result }));
+                              return result;
+                            }}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {!visible.length && <p>مدلی پیدا نشد.</p>}
         </>
       ) : (
@@ -590,14 +941,22 @@ function ModelList({ token, status }: { token: string; status: Status }) {
 }
 
 function ModelEditor({
+  rate,
   id,
   initial,
   save,
 }: {
   id: string;
   initial: ModelPreference;
-  save: (value: ModelPreference) => Promise<ModelPreference>;
+  rate?: Rate;
+  save: (
+    value: ModelPreference,
+    prices?: [number, number],
+  ) => Promise<ModelPreference>;
 }) {
+  const [prices, price] = useState(
+    rate ? [String(rate[1] / 1e6), String(rate[2] / 1e6)] : ["", ""],
+  );
   const [value, set] = useState(initial);
   const [busy, lock] = useState(false);
   const [message, notify] = useState("");
@@ -613,7 +972,15 @@ function ModelEditor({
         lock(true);
         notify("");
         try {
-          set(await save(value));
+          const [a, b] = prices.map((p) => Math.round(Number(p) * 1e6));
+          set(
+            await save(
+              value,
+              prices[0] !== "" && (a !== rate?.[1] || b !== rate?.[2])
+                ? [a, b]
+                : undefined,
+            ),
+          );
           notify("تغییرات مدل ذخیره شد.");
         } catch (e) {
           notify(errorText(e, false));
@@ -651,6 +1018,41 @@ function ModelEditor({
           onChange={(e) => change({ badge: e.target.value })}
         />
       </label>
+      <Capabilities
+        value={value.rules}
+        change={(rules) => change({ rules })}
+        busy={busy}
+      />
+      <fieldset className="model-prices">
+        <legend>دلار به‌ازای یک میلیون توکن</legend>
+        {["ورودی", "خروجی"].map((label, i) => (
+          <label key={label}>
+            تعرفهٔ {label}
+            <input
+              type="number"
+              dir="ltr"
+              inputMode="decimal"
+              min="0"
+              max="1000"
+              step="0.000001"
+              placeholder="نامعلوم"
+              required={!!rate || prices[1 - i] !== ""}
+              disabled={busy}
+              value={prices[i]}
+              onChange={(e) => {
+                notify("");
+                price(prices.map((v, j) => (i === j ? e.target.value : v)));
+              }}
+            />
+          </label>
+        ))}
+        <small>
+          {rate
+            ? "از " + new Date(rate[3]).toLocaleString("fa-IR")
+            : "برای مدل رایگان هر دو عدد رو صفر بذار."}{" "}
+          تغییر تعرفه فقط روی درخواست‌های بعدی اثر داره.
+        </small>
+      </fieldset>
       <button className="primary" disabled={busy}>
         ذخیره مدل
       </button>

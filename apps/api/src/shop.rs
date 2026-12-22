@@ -31,6 +31,9 @@ pub async fn route(s: &App) -> Result<Route> {
         .models
         .retain(|id| route.settings.get(id).is_none_or(|p| p.enabled));
     route.settings.retain(|_, p| p.enabled);
+    route
+        .models
+        .sort_by_key(|m| route.settings.get(m).map(|p| p.rules.order).unwrap_or(100));
     Ok(route)
 }
 #[derive(Serialize, Deserialize)]
@@ -43,6 +46,13 @@ pub struct Catalog {
     #[serde(default = "default_tokens")]
     pub tokens: i64,
     payment: String,
+    #[serde(default = "unlimited")]
+    hat_stock: i64,
+    #[serde(default = "unlimited")]
+    scarf_stock: i64,
+}
+fn unlimited() -> i64 {
+    -1
 }
 fn default_tokens() -> i64 {
     2048
@@ -61,6 +71,8 @@ pub async fn config(s: &App) -> Result<Catalog> {
             minutes: 60,
             tokens: default_tokens(),
             payment: String::new(),
+            hat_stock: -1,
+            scarf_stock: -1,
         }),
     }
 }
@@ -116,32 +128,77 @@ pub async fn owned(s: &App, uid: &str, item: &str) -> Result<bool> {
     )
 }
 pub async fn view(State(s): State<App>, u: User) -> Result {
-    let c = config(&s).await?;
+    let mut c = config(&s).await?;
+    let discount: i64 = query_scalar("SELECT percent FROM discounts WHERE owner=$1")
+        .bind(&u.0)
+        .fetch_optional(&s.db)
+        .await?
+        .unwrap_or_default();
+    c.plus = (c.plus * (100 - discount) / 100).max(1);
+    let sales:Vec<(String,i64)>=sqlx::query_as("SELECT item,COUNT(*) FROM purchases WHERE item IN ('hat','scarf') AND status IN ('approved','pending') GROUP BY item").fetch_all(&s.db).await?;
+    for (item, n) in sales {
+        let stock = if item == "hat" {
+            &mut c.hat_stock
+        } else {
+            &mut c.scarf_stock
+        };
+        if *stock >= 0 {
+            *stock = (*stock - n).max(0)
+        }
+    }
     let (paid, day, spent, last): (i64, i64, i64, i64) =
         sqlx::query_as("SELECT paid,day,spent,last FROM balances WHERE owner=$1")
             .bind(&u.0)
             .fetch_optional(&s.db)
             .await?
             .unwrap_or_default();
-    let orders:Vec<_>=query("SELECT item,status,price FROM purchases WHERE owner=$1 ORDER BY created DESC LIMIT 50").bind(&u.0).fetch_all(&s.db).await?.into_iter().map(|r|json!({"item":r.get::<String,_>(0),"status":r.get::<String,_>(1),"price":r.get::<i64,_>(2)})).collect();
+    let orders:Vec<_>=query("SELECT item,status,price,created,reference FROM purchases WHERE owner=$1 ORDER BY created DESC LIMIT 50").bind(&u.0).fetch_all(&s.db).await?.into_iter().map(|r|json!({"item":r.get::<String,_>(0),"status":r.get::<String,_>(1),"price":r.get::<i64,_>(2),"created":r.get::<i64,_>(3),"reference":r.get::<String,_>(4)})).collect();
     Ok(Json(
-        json!({"config":c,"paid":paid,"remaining":(c.minutes-elapsed(day,spent,last,now())/60000).max(0),"orders":orders,"hat":owned(&s,&u.0,"hat").await?,"scarf":owned(&s,&u.0,"scarf").await?}),
+        json!({"discount":discount,"config":c,"paid":paid,"remaining":(c.minutes-elapsed(day,spent,last,now())/60000).max(0),"orders":orders,"hat":owned(&s,&u.0,"hat").await?,"scarf":owned(&s,&u.0,"scarf").await?}),
     ))
 }
 pub async fn order(State(s): State<App>, u: User, Json(v): Json<Value>) -> Result {
     let c = config(&s).await?;
     let item = v["item"].as_str().ok_or(INVALID)?;
-    let price = match item {
+    let mut price = match item {
         "hat" => c.hat,
         "scarf" => c.scarf,
         "plus" => c.plus,
         _ => return Err(INVALID),
     };
-    if c.payment.trim().is_empty()
-        || v["price"] != price
-        || v["days"] != c.days
-        || owned(&s, &u.0, item).await?
-    {
+    if owned(&s, &u.0, item).await? {
+        return Err(INVALID);
+    }
+    let mut tx = s.db.begin().await?;
+    if item != "plus" {
+        let config: String =
+            query_scalar("UPDATE shop_config SET config=config WHERE id='shop' RETURNING config")
+                .fetch_one(&mut *tx)
+                .await?;
+        let current: Catalog = serde_json::from_str(&config).map_err(|_| INVALID)?;
+        let (stock, current_price) = if item == "hat" {
+            (current.hat_stock, current.hat)
+        } else {
+            (current.scarf_stock, current.scarf)
+        };
+        let (sold,duplicate):(i64,i64)=sqlx::query_as("SELECT COUNT(*),COUNT(CASE WHEN owner=$1 THEN 1 END) FROM purchases WHERE item=$2 AND status IN ('approved','pending')").bind(&u.0).bind(item).fetch_one(&mut *tx).await?;
+        if duplicate > 0
+            || price != current_price
+            || current.payment.trim().is_empty()
+            || (stock >= 0 && stock <= sold)
+        {
+            return Err(Error(409, "out_of_stock"));
+        }
+    }
+    if item == "plus" {
+        let discount: i64 = query_scalar("DELETE FROM discounts WHERE owner=$1 RETURNING percent")
+            .bind(&u.0)
+            .fetch_optional(&mut *tx)
+            .await?
+            .unwrap_or_default();
+        price = (price * (100 - discount) / 100).max(1);
+    }
+    if c.payment.trim().is_empty() || v["price"] != price || v["days"] != c.days {
         return Err(INVALID);
     }
     let reference = v["reference"]
@@ -156,8 +213,9 @@ pub async fn order(State(s): State<App>, u: User, Json(v): Json<Value>) -> Resul
         .bind(c.days)
         .bind(reference)
         .bind(now())
-        .execute(&s.db)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
     ok()
 }
 pub async fn dashboard(State(s): State<App>, headers: HeaderMap) -> Result {
@@ -172,7 +230,9 @@ pub async fn manage(State(s): State<App>, headers: HeaderMap, Json(v): Json<Valu
     integrations::admin(&s, &headers)?;
     if let Some(value) = v.get("config") {
         let c: Catalog = serde_json::from_value(value.clone()).map_err(|_| INVALID)?;
-        if !(64..=16384).contains(&c.tokens)
+        if !(-1..=999999999).contains(&c.hat_stock)
+            || !(-1..=999999999).contains(&c.scarf_stock)
+            || !(64..=16384).contains(&c.tokens)
             || !(1..=1440).contains(&c.minutes)
             || !(1..=3650).contains(&c.days)
             || c.payment.len() > 4000
@@ -206,8 +266,7 @@ pub async fn manage(State(s): State<App>, headers: HeaderMap, Json(v): Json<Valu
     .fetch_one(&mut *tx)
     .await?;
     if approved && item == "plus" {
-        let t = now();
-        query("INSERT INTO balances(owner,paid) VALUES($1,$2) ON CONFLICT(owner) DO UPDATE SET paid=CASE WHEN balances.paid>$3 THEN balances.paid+$4 ELSE excluded.paid END").bind(uid).bind(t+days*86400000).bind(t).bind(days*86400000).execute(&mut *tx).await?;
+        voucher::extend(&mut tx, &uid, days).await?;
     }
     tx.commit().await?;
     ok()

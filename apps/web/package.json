@@ -13,10 +13,16 @@
     "@fontsource-variable/vazirmatn": "^5.3.1",
     "@radix-ui/react-select": "^2.5.1",
     "clsx": "^2.1.1",
+    "docx": "^9.18.0",
+    "exceljs": "^4.4.0",
     "lucide-react": "^0.468.0",
     "motion": "^15.0.3",
+    "pdfjs-dist": "^5.7.284",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
+    "rehype-highlight": "^7.0.2",
+    "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {

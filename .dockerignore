@@ -16,5 +16,6 @@ bao-sticker-pack-v1.zip
 BAO expression & Pose Sheetpng.png
 image (1).png
 image (1).webp
-tools
+tools/*
+!tools/backup.py
 **/.vscode

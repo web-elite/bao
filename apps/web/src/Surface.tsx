@@ -56,12 +56,12 @@ export function PageTitle({
 export function Toggle({
   label,
   checked,
-  disabled,
+  disabled = false,
   onChange,
 }: {
   label: string;
   checked: boolean;
-  disabled: boolean;
+  disabled?: boolean;
   onChange: (v: boolean) => void;
 }) {
   return (

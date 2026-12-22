@@ -409,7 +409,115 @@ export function Access({
             </div>
           </form>
         )}
+        {!register && !mobile && !enrolling && <Recovery t={t} />}
       </div>
     </main>
+  );
+}
+
+export function Recovery({
+  t,
+  create = false,
+}: {
+  t: Translate;
+  create?: boolean;
+}) {
+  const [result, set] = useState(""),
+    [error, fail] = useState(""),
+    [busy, lock] = useState(false);
+  async function run(form: HTMLFormElement) {
+    lock(true);
+    fail("");
+    set("");
+    try {
+      const values = new FormData(form);
+      const data = {
+        password: values.get("recoveryPassword"),
+        code: values.get("code"),
+      };
+      const r = await api<{ code: string; username: string }>(
+        create ? "/me/recovery" : "/auth/recover",
+        "POST",
+        data,
+      );
+      form.reset();
+      set(create ? r.code : r.username);
+    } catch {
+      fail(
+        t(
+          "رمز یا کد معتبر نیست. دوباره امتحان کن.",
+          "Check your password or recovery code.",
+        ),
+      );
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <details className="bao-stack">
+      <summary>
+        {create
+          ? t("ساخت کد بازیابی", "Create recovery code")
+          : t("رمزت رو فراموش کردی؟", "Forgot password?")}
+      </summary>
+      <small>
+        {create
+          ? t(
+              "کد رو جای امن نگه دار. یک بار نشون داده می‌شه و کد قبلی رو باطل می‌کنه.",
+              "Keep it safe. A new code invalidates the previous one.",
+            )
+          : t(
+              "کدی که از تنظیمات گرفتی رو وارد کن. همهٔ نشست‌ها بسته می‌شن.",
+              "Use your saved recovery code. All sessions will close.",
+            )}
+      </small>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run(e.currentTarget);
+        }}
+      >
+        {!create && (
+          <label>
+            {t("کد بازیابی", "Recovery code")}
+            <input type="password" autoComplete="off" name="code" required />
+          </label>
+        )}
+        <label>
+          {create
+            ? t("رمز فعلی", "Current password")
+            : t("رمز تازه", "New password")}
+          <input
+            type="password"
+            autoComplete={create ? "current-password" : "new-password"}
+            name="recoveryPassword"
+            required
+            minLength={10}
+            maxLength={256}
+          />
+        </label>
+        <button disabled={busy}>
+          {create
+            ? t("دریافت کد", "Get code")
+            : t("تغییر رمز", "Reset password")}
+        </button>
+      </form>
+      {result &&
+        (create ? (
+          <input
+            readOnly
+            dir="ltr"
+            value={result}
+            aria-label="کد بازیابی"
+            onFocus={(e) => e.target.select()}
+          />
+        ) : (
+          <p>
+            {t("با رمز جدید وارد شو · ", "Sign in with your new password · ")}
+            {result}
+          </p>
+        ))}
+      {error && <p role="alert">{error}</p>}
+    </details>
   );
 }

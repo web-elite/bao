@@ -1,4 +1,7 @@
 export type Settings = {
+  mode: number;
+  tones: number[][];
+  introduced: boolean;
   name: string;
   city: string;
   email: string;
@@ -19,7 +22,28 @@ export type Settings = {
   style: string;
   achievements: boolean;
 };
-export type ModelPreference = { enabled: boolean; name: string; badge: string };
+export type Rules = {
+  group: string;
+  order: number;
+  icon: string;
+  color: string;
+  vision: boolean;
+  files: boolean;
+  plus: boolean;
+  healthy: boolean;
+  speed: number;
+  priorities: number[];
+  daily: number;
+  monthly: number;
+  daily_cents: number;
+  monthly_cents: number;
+};
+export type ModelPreference = {
+  rules?: Rules;
+  enabled: boolean;
+  name: string;
+  badge: string;
+};
 export type Profile = {
   username: string;
   settings: Settings;
@@ -27,8 +51,17 @@ export type Profile = {
   modelSettings: Record<string, ModelPreference>;
   ready: boolean;
 };
-export type Chat = { id: string; title: string; summary: string };
+export type Chat = {
+  expires?: number;
+  folder?: string;
+  pinned?: boolean;
+  archived?: boolean;
+  id: string;
+  title: string;
+  summary: string;
+};
 export type Turn = {
+  file?: boolean;
   id: string;
   prompt: string;
   image: string;
@@ -102,7 +135,7 @@ export async function stream(
   const r = await request(
     "/conversations/" + chat + "/messages",
     "POST",
-    { id, prompt, image, model },
+    { id, prompt, image, model, file: turn.file },
     signal,
   );
   const reader = r.body!.pipeThrough(new TextDecoderStream()).getReader();
@@ -141,6 +174,22 @@ export async function stream(
 export function errorText(e: unknown, en: boolean) {
   const key = e instanceof Error ? e.message : "";
   const messages: Record<string, string[]> = {
+    out_of_stock: [
+      "موجودی یا قیمت عوض شده. فروشگاه رو دوباره باز کن.",
+      "Stock or price changed. Refresh the store.",
+    ],
+    bad_file: [
+      "فایل خونده نشد. عکس، PDF متنی یا TXT تا ۱٫۵ مگابایت انتخاب کن.",
+      "Choose an image, text PDF or TXT up to 1.5 MB.",
+    ],
+    model_budget: [
+      "ظرفیت این مدل پر شده. یه مدل دیگه رو امتحان کن.",
+      "Model budget reached. Try another model.",
+    ],
+    no_model: [
+      "مدل در دسترس و سازگار با این پیام و اشتراکت پیدا نشد.",
+      "No eligible model for this plan and input.",
+    ],
     free_time_over: [
       "وقت رایگان امروزت تموم شد. برای ادامه اشتراک بگیر.",
       "Daily time used. Subscribe to continue.",

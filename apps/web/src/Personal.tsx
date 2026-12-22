@@ -1,3 +1,5 @@
+import { Recovery } from "./Access";
+import { Sessions } from "./Library";
 import { Picker } from "./Picker";
 import LatticeLoader from "./farsify/lattice-loader";
 import ProfileCard from "./farsify/profile-card";
@@ -86,6 +88,8 @@ export function Personal({
     return (
       <section className="page settings-page">
         <PageTitle kind="settings">{t("تنظیمات", "Settings")}</PageTitle>
+        <Sessions t={t} />
+        <Recovery t={t} create />
         <div className="bao-profile">
           <ProfileCard
             className="bao-profile-card"
@@ -359,6 +363,9 @@ export function Personal({
           </button>
         </form>
       )}
+      {!goals && (
+        <h3>{t("بائو چی از من می‌دونه؟", "What does BAO know about me?")}</h3>
+      )}
       {!rows.length && (
         <p>{t("هنوز چیزی اینجا ننوشتی.", "Nothing saved yet.")}</p>
       )}
@@ -369,7 +376,10 @@ export function Personal({
             {r.done ? "✓ " : ""}
             {r.content}
           </strong>
-          <small>{showDate(r.created)}</small>
+          <small>
+            {!goals && (r.content.startsWith("[از گفتگو · ")?t("منبع · گفتگو با تأیید تو · ","Source · Approved in chat · "):t("منبع · خودت نوشتی · ", "Source · Added by you · "))}
+            {showDate(r.created)}
+          </small>
           {goals && (
             <>
               {r.reminder && (

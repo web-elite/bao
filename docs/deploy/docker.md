@@ -134,6 +134,51 @@ user data.
 
 ## 5. Backup and restore
 
+### Daily Docker snapshots
+
+The current Compose file mounts the dedicated `bao-backups` volume.
+For the default Docker SQLite database, the backup process checks every 15
+minutes, writes the first successful snapshot of each UTC day, and keeps
+seven days of dated snapshots in `/backups/daily`. Temporary chats are
+removed before the snapshot is published. The process does not export
+the settings key. Store a separate protected copy of the matching .env,
+and transfer encrypted snapshots off the host. A local volume cannot
+protect against host loss. Monitor free space and supervisor logs.
+Set BAO_DAILY_BACKUP=false in .env to disable automated snapshots.
+
+Existing installations retain their original Compose file during updates.
+Merge the new environment variable and volume entries into that file before
+updating if you want to enable automatic backups. Verify the result with
+`docker compose exec -T bao ls -l /backups/daily`. Use `docker cp` to
+extract a specific snapshot into a private directory on the host.
+
+### Online SQLite snapshots
+
+With Python 3.9+ on the Linux Docker host, copy [backup.py](../../tools/backup.py)
+to /opt/bao/tools/backup.py. Create a private directory with
+`install -d -m 700 /var/backups/bao`. For a local Docker volume, this example
+root crontab runs at 03:15 server time:
+
+```cron
+15 3 * * * mountpoint=$(docker volume inspect -f '{{.Mountpoint}}' bao-data) && /usr/bin/python3 /opt/bao/tools/backup.py "$mountpoint/bao.sqlite" "/var/backups/bao/bao-$(date +\%F-\%H\%M).sqlite"
+```
+
+Test the command manually first (remove the backslashes before percent signs
+outside cron). Monitor job failures and available space. The helper uses the
+SQLite online backup API, checks integrity and foreign keys, and publishes by
+hard link to a new filename only. Use a destination filesystem supporting hard
+links. Copies contain private data. Encrypt and rotate them off-host and keep
+the matching settings key separately in a secret store.
+
+Restore with `python3 tools/backup.py snapshot.sqlite isolated/bao.sqlite`
+into a fresh private directory. Use an isolated instance with the matching
+BAO_SETTINGS_KEY. Never point a restore at the running volume.
+For a synthetic drill from the repository root, run `cargo build --locked`
+then `python -B tools/restore_drill.py`. This checks account login, the
+conversation list, memory and encrypted settings on a second SQLite database.
+
+### Offline volume backup
+
 Backup the database and `.env`:
 
 ```sh

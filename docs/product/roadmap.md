@@ -1,5 +1,7 @@
 # Product Roadmap
 
+[برنامهٔ اجرایی و چک‌لیست پیشرفت بائو](plan.fa.md)
+
 Checked items indicate implementation, not release approval. See the [validation checklist](../implementation.md). This roadmap is directional. Priorities should be revisited through user research, technical validation, and safety evaluation.
 
 ## Phase 0 — Product foundation

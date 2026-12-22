@@ -19,15 +19,17 @@ RUN apt-get update \
     ca-certificates \
     curl \
     nginx \
+    python3 \
     supervisor \
   && rm -rf /var/lib/apt/lists/* \
   && rm -f /etc/nginx/sites-enabled/default \
   && useradd --system --uid 10001 --home-dir /data --shell /usr/sbin/nologin bao \
-  && mkdir -p /data \
-  && chown -R bao:bao /data
+  && mkdir -p /data /backups \
+  && chown -R bao:bao /data /backups
 
 COPY --from=web /src/apps/web/dist/ /usr/share/nginx/html/
 COPY --from=api /src/target/release/bao-api /usr/local/bin/bao-api
+COPY tools/backup.py deploy/daily_backup.py /opt/bao/
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY deploy/supervisord.conf /etc/supervisor/supervisord.conf
 

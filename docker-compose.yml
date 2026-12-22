@@ -10,12 +10,14 @@ services:
     env_file:
       - .env
     environment:
+      BAO_DAILY_BACKUP: ${BAO_DAILY_BACKUP:-true}
       PORT: 8180
       DATABASE_URL: sqlite:///data/bao.sqlite?mode=rwc
       BAO_ORIGINS: ${BAO_ORIGINS:-http://localhost:8080}
       BAO_SECURE_COOKIE: ${BAO_SECURE_COOKIE:-false}
     volumes:
       - bao-data:/data
+      - bao-backups:/backups
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1/health"]
       interval: 30s
@@ -28,3 +30,5 @@ services:
 volumes:
   bao-data:
     name: bao-data
+  bao-backups:
+    name: bao-backups

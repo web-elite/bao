@@ -41,6 +41,36 @@ export function Voice({
       }
     };
   }, []);
+  const [volume, meter] = useState(0);
+  useEffect(() => {
+    if (phase !== "recording" || !rec.current || !window.AudioContext) return;
+    const audio = new AudioContext(),
+      analyser = audio.createAnalyser();
+    audio.createMediaStreamSource(rec.current.stream).connect(analyser);
+    const samples = new Uint8Array(analyser.fftSize);
+    let last = 0;
+    const timer = setInterval(() => {
+      analyser.getByteTimeDomainData(samples);
+      const level = Math.sqrt(
+        samples.reduce((sum, n) => sum + (n - 128) ** 2, 0) / samples.length,
+      );
+      meter(Math.min(1, level / 25));
+      if (level > 4) {
+        if (!last) window.speechSynthesis?.cancel();
+        last = Date.now();
+      }
+      if (
+        last &&
+        Date.now() - last > 1800 &&
+        rec.current?.state === "recording"
+      )
+        rec.current.stop();
+    }, 90);
+    return () => {
+      clearInterval(timer);
+      void audio.close();
+    };
+  }, [phase]);
   function prepare() {
     say("");
     set("loading");
@@ -230,10 +260,16 @@ export function Voice({
                       ["auto", t("خودکار", "Automatic")],
                       ...voices.map(
                         (v) =>
-                          [v.voiceURI, v.name + " (" + v.lang + ")"] as [
-                            string,
-                            string,
-                          ],
+                          [
+                            v.voiceURI,
+                            v.name +
+                              " (" +
+                              v.lang +
+                              ") · " +
+                              (v.localService
+                                ? t("محلی", "Local")
+                                : t("آنلاین", "Online")),
+                          ] as [string, string],
                       ),
                     ]}
                   />
@@ -243,6 +279,27 @@ export function Voice({
                 {t("بستن", "Close")}
               </button>
             </>
+          )}
+          {phase === "recording" && (
+            <meter min={0} max={1} value={volume} aria-label="شدت صدا" />
+          )}
+          {!busy && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  worker.current?.terminate();
+                  worker.current = null;
+                  set("idle");
+                  await caches.delete("bao-asr-v1");
+                  say(t("فایل‌های آفلاین حذف شدن.", "Offline files removed."));
+                } catch {
+                  say(t("حذف نشد.", "Removal failed."));
+                }
+              }}
+            >
+              {t("حذف دانلودهای TinyASR", "Remove TinyASR downloads")}
+            </button>
           )}
           <span role="status">
             {phase === "loading"

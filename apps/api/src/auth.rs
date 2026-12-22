@@ -3,7 +3,7 @@ use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use ring::{digest, pbkdf2};
 use std::num::NonZeroU32;
 pub struct User(pub String, pub String);
-fn digest_of(s: &str) -> String {
+pub(super) fn digest_of(s: &str) -> String {
     B64.encode(digest::digest(&digest::SHA256, s.as_bytes()))
 }
 impl FromRequestParts<App> for User {
@@ -222,6 +222,10 @@ pub async fn credentials(State(s): State<App>, u: User, Json(c): Json<Change>) -
             .await?
             .rows_affected(),
     )?;
+    query("DELETE FROM recovery_codes WHERE owner=$1")
+        .bind(&u.0)
+        .execute(&mut *tx)
+        .await?;
     query("DELETE FROM sessions WHERE owner=$1 AND digest<>$2")
         .bind(u.0)
         .bind(u.1)
@@ -229,4 +233,84 @@ pub async fn credentials(State(s): State<App>, u: User, Json(c): Json<Change>) -
         .await?;
     tx.commit().await?;
     ok()
+}
+
+#[derive(Deserialize)]
+pub struct Password {
+    password: String,
+}
+pub async fn backup_code(State(s): State<App>, u: User, Json(v): Json<Password>) -> Result {
+    s.rate(format!("backup{}", u.0), 3)?;
+    if !valid(&v.password, 256) {
+        return Err(INVALID);
+    }
+    let (salt, hash): (String, String) =
+        sqlx::query_as("SELECT salt,hash FROM accounts WHERE id=$1")
+            .bind(&u.0)
+            .fetch_one(&s.db)
+            .await?;
+    let verified = tokio::task::spawn_blocking(move || check(v.password, salt, Some(hash)))
+        .await
+        .map_err(|_| AUTH)??;
+    let code = id();
+    let mut tx = s.db.begin().await?;
+    let _ = changed(
+        query("UPDATE accounts SET used=used WHERE id=$1 AND hash=$2")
+            .bind(&u.0)
+            .bind(verified)
+            .execute(&mut *tx)
+            .await?
+            .rows_affected(),
+    )?;
+    query("INSERT INTO recovery_codes(owner,digest) VALUES($1,$2) ON CONFLICT(owner) DO UPDATE SET digest=excluded.digest").bind(u.0).bind(digest_of(&code)).execute(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(Json(json!({"code":code})))
+}
+#[derive(Deserialize)]
+pub struct Recover {
+    code: String,
+    password: String,
+}
+pub async fn recover(State(s): State<App>, h: HeaderMap, Json(v): Json<Recover>) -> Result {
+    if !h.contains_key("x-bao")
+        || !valid(&v.password, 256)
+        || v.password.chars().count() < 10
+        || v.code.len() > 80
+    {
+        return Err(INVALID);
+    }
+    s.rate("recover".into(), 20)?;
+    let digest = digest_of(v.code.trim());
+    let owner: String = query_scalar("SELECT owner FROM recovery_codes WHERE digest=$1")
+        .bind(&digest)
+        .fetch_optional(&s.db)
+        .await?
+        .ok_or(INVALID)?;
+    let salt = id();
+    let copy = salt.clone();
+    let hash = tokio::task::spawn_blocking(move || check(v.password, copy, None))
+        .await
+        .map_err(|_| AUTH)??;
+    let mut tx = s.db.begin().await?;
+    let username: String =
+        query_scalar("UPDATE accounts SET hash=$1,salt=$2 WHERE id=$3 RETURNING username")
+            .bind(hash)
+            .bind(salt)
+            .bind(&owner)
+            .fetch_one(&mut *tx)
+            .await?;
+    let _ = changed(
+        query("DELETE FROM recovery_codes WHERE owner=$1 AND digest=$2")
+            .bind(&owner)
+            .bind(digest)
+            .execute(&mut *tx)
+            .await?
+            .rows_affected(),
+    )?;
+    query("DELETE FROM sessions WHERE owner=$1")
+        .bind(owner)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(Json(json!({"username":username})))
 }

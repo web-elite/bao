@@ -1,3 +1,4 @@
+import { MarginReport, Voucher } from "./Voucher";
 import SloshGauge from "./farsify/slosh-gauge";
 import GlareHover from "./farsify/glare-hover";
 import { PageTitle, Panel, Toggle } from "./Surface";
@@ -15,8 +16,13 @@ const labels = {
   days: "مدت اشتراک به روز",
 };
 type Item = "hat" | "scarf" | "plus";
-type Config = Record<keyof typeof labels, number> & { payment: string };
+type Config = Record<keyof typeof labels, number> & {
+  hat_stock: number;
+  scarf_stock: number;
+  payment: string;
+};
 type Order = {
+  created: number;
   item: Item;
   status: string;
   price: number;
@@ -26,6 +32,7 @@ type Order = {
   days: number;
 };
 type Market = {
+  discount: number;
   config: Config;
   paid: number;
   remaining: number;
@@ -74,6 +81,42 @@ export function Store({
       {error && <p role="alert">{error}</p>}
       {data && c && (
         <>
+          {plus && (
+            <details className="bao-stack">
+              <summary>
+                {t("کد هدیه یا تخفیف", "Gift or discount code")}
+                {data.discount > 0 && " · " + data.discount + "%"}
+              </summary>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget;
+                  void run(async () => {
+                    await api("/redeem", "POST", {
+                      code: new FormData(form).get("code"),
+                    });
+                    form.reset();
+                    await refresh();
+                  });
+                }}
+              >
+                <input
+                  name="code"
+                  dir="ltr"
+                  maxLength={50}
+                  required
+                  aria-label="کد هدیه یا تخفیف"
+                />
+                <button disabled={busy}>{t("فعال‌سازی", "Redeem")}</button>
+              </form>
+              <small>
+                {t(
+                  "تخفیف موقع ثبت اولین سفارش پلاس مصرف می‌شه. قبل از پرداخت قیمت نهایی رو ببین.",
+                  "Discount applies when placing the next Plus order.",
+                )}
+              </small>
+            </details>
+          )}
           {plus && data.paid <= Date.now() && (
             <div className="quota">
               <SloshGauge
@@ -127,6 +170,12 @@ export function Store({
           <div className="shelf">
             {entries.map((item) => {
               const order = data.orders.find((x) => x.item === item);
+              const stock =
+                item === "hat"
+                  ? c.hat_stock
+                  : item === "scarf"
+                    ? c.scarf_stock
+                    : -1;
               const owned = item !== "plus" && data[item];
               return (
                 <Panel className="integration offer" key={item}>
@@ -170,6 +219,9 @@ export function Store({
                     />{" "}
                     {t("تومان", "toman")}
                   </p>
+                  {stock > 0 && !owned && (
+                    <small>موجودی · {stock.toLocaleString("fa")}</small>
+                  )}
                   {owned ? (
                     <button
                       className="primary"
@@ -189,6 +241,8 @@ export function Store({
                       {t("منتظر تأیید مدیر", "Awaiting review")} ·{" "}
                       {order.price.toLocaleString(p.language)}
                     </strong>
+                  ) : stock === 0 ? (
+                    <strong>{t("فعلاً ناموجود", "Sold out")}</strong>
                   ) : (
                     <>
                       {order?.status === "rejected" && (
@@ -232,6 +286,24 @@ export function Store({
               );
             })}
           </div>
+          <details className="bao-stack">
+            <summary>{t("تاریخچهٔ پرداخت‌ها", "Payment history")}</summary>
+            {data.orders.length === 0 &&
+              t("فعلاً سفارشی نداری.", "No orders yet.")}
+            {data.orders.map((o, i) => (
+              <p key={i}>
+                {labels[o.item]} ·{" "}
+                {new Date(o.created).toLocaleString(p.language)} ·{" "}
+                {o.price.toLocaleString(p.language)} {t("تومان", "toman")} ·{" "}
+                {o.reference} ·{" "}
+                {o.status === "approved"
+                  ? t("تأیید شده", "Approved")
+                  : o.status === "rejected"
+                    ? t("رد شده", "Declined")
+                    : t("در انتظار", "Pending")}
+              </p>
+            ))}
+          </details>
         </>
       )}
     </section>
@@ -326,6 +398,32 @@ export function Management({
                 />
               ))}
             </div>
+            <div className="sms-fields">
+              <label>
+                سقف فروش کلاه
+                <input
+                  name="hat_stock"
+                  type="number"
+                  min={-1}
+                  required
+                  defaultValue={data.config.hat_stock}
+                />
+              </label>
+              <label>
+                سقف فروش شال
+                <input
+                  name="scarf_stock"
+                  type="number"
+                  min={-1}
+                  required
+                  defaultValue={data.config.scarf_stock}
+                />
+              </label>
+            </div>
+            <small>
+              برای موجودی نامحدود ۱- و برای بستن فروش صفر بذار. سفارش‌های
+              تأییدشده و در انتظار از سقف کم می‌شن.
+            </small>
             <label>
               راهنمای پرداخت
               <textarea
@@ -340,6 +438,8 @@ export function Management({
           </form>
         )}
       </article>
+      {section === "catalog" && <Voucher token={token} />}
+      {section === "orders" && <MarginReport token={token} />}
       {error && <p role="alert">{error}</p>}
       {message && <span role="status">{message}</span>}
       {data && (
