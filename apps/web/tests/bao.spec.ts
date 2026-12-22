@@ -27,7 +27,7 @@ test("RTL, keyboard, stop, retry, feedback, persistence and deletion", async ({
       .locator(".mascot-stage")
       .evaluate((el) => getComputedStyle(el, "::before").content),
   ).toBe("none");
-  await click("گفتار");
+  await click("تنظیمات صدا");
   await expect(page.getByRole("combobox", { name: "زبون ویس" })).toHaveText(
     "فارسی",
   );

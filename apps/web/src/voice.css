@@ -1,0 +1,157 @@
+dialog.bao-ear {
+  margin: auto;
+  inset: 0;
+  width: min(92vw, 410px);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 28px 22px 24px;
+  color: inherit;
+  text-align: center;
+  background:
+    radial-gradient(
+      ellipse at 50% 12%,
+      color-mix(in srgb, var(--brand) 13%, transparent),
+      transparent 59%
+    ),
+    var(--paper);
+  border: 1px solid var(--stroke);
+  border-radius: 28px;
+  box-shadow: var(--lift);
+}
+.bao-ear::backdrop {
+  background: #12132275;
+  backdrop-filter: blur(8px);
+}
+.bao-ear h3 {
+  margin: 8px 0;
+  font-size: 18px;
+  line-height: 1.9;
+}
+.bao-ear small {
+  color: var(--muted);
+  display: block;
+  line-height: 1.9;
+}
+.ear-stage {
+  margin: auto;
+  width: 150px;
+  transform-origin: 50% 85%;
+}
+.ear-stage div {
+  transition: transform 110ms ease-out;
+}
+.ear-stage img.wave {
+  width: 150px;
+  height: 150px;
+  display: block;
+  object-fit: contain;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.ear-wave,
+.ear-options {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.ear-wave {
+  height: 60px;
+  direction: ltr;
+}
+.ear-wave i {
+  width: 4px;
+  border-radius: 4px;
+  background: var(--brand);
+  transition: height 0.1s;
+}
+.ear-options {
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.composer dialog.bao-ear button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 16px;
+  background: var(--selected);
+  color: inherit;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+.composer dialog.bao-ear .ear-close {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 10px;
+  padding: 12px;
+  background: none;
+  z-index: 1;
+}
+.composer dialog.bao-ear .ear-options button:first-child {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.composer dialog.bao-ear textarea {
+  width: 100%;
+  margin-top: 12px;
+  min-height: 112px;
+  max-height: 30dvh;
+  padding: 12px;
+  background: var(--selected);
+  color: inherit;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  font: inherit;
+  line-height: 1.9;
+  overflow: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bao-ear[open] {
+    animation: ear-arrive 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ear-stage[data-live="true"] {
+    animation: ear-tilt 3s ease-in-out infinite;
+  }
+  .ear-wave i {
+    animation: ear-pulse 1.15s ease-in-out infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ear-stage div {
+    transform: none !important;
+  }
+  .ear-wave i {
+    transition: none;
+  }
+}
+@keyframes ear-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+  }
+}
+@keyframes ear-tilt {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg) translateY(-4px);
+  }
+}
+@keyframes ear-pulse {
+  from {
+    opacity: 0.42;
+    transform: scaleY(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}

@@ -93,13 +93,14 @@ async function init(lang: string) {
     }
   };
 }
-let decode: Awaited<ReturnType<typeof init>>;
+let loading: ReturnType<typeof init>;
 self.onmessage = async ({ data }) => {
   try {
     if (data.lang) {
-      decode = await init(data.lang);
+      loading = init(data.lang);
+      await loading;
       postMessage({ ready: true });
-    } else postMessage({ text: decode(data.pcm) });
+    } else postMessage({ text: (await loading)(data.pcm) });
   } catch {
     postMessage({ error: true });
   }

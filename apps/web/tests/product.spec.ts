@@ -637,7 +637,7 @@ test("temporary chat, image paste and drop, protected file capability", async ({
             : new ClipboardEvent("paste", { clipboardData: dt, bubbles: true }),
         );
     }, kind);
-    await expect(page.locator(".composer img")).toBeVisible();
+    await expect(page.getByRole("img", { name: "پیوست" })).toBeVisible();
     await page.getByRole("button", { name: "حذف تصویر" }).click();
   }
   await box.fill("private temp");
@@ -696,4 +696,56 @@ test("wardrobe capacity follows reservations and rejected orders", async ({
   } finally {
     await manage({ config });
   }
+});
+
+test("one-tap Persian dictation, review, edit and cancel", async ({ page }) => {
+  await register(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const audio = new AudioContext(),
+      tone = audio.createOscillator(),
+      out = audio.createMediaStreamDestination();
+    tone.connect(out);
+    tone.start();
+    Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+      value: async () => out.stream.clone(),
+    });
+    const original = window.Worker;
+    window.Worker = class extends original {
+      constructor() {
+        super(
+          URL.createObjectURL(
+            new Blob(
+              [
+                'onmessage=({data})=>{if(data.lang)postMessage(data.lang==="fa"?{ready:true}:{error:true});else postMessage({text:data.pcm.length?"سلام بائو":""})}',
+              ],
+              { type: "text/javascript" },
+            ),
+          ),
+        );
+      }
+    };
+  });
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const draft = page.locator(".composer textarea").first();
+  await draft.fill("اول");
+  await click("گفتار");
+  await expect(page.locator(".ear-stage img")).toHaveAttribute(
+    "data-pose",
+    "listening",
+  );
+  await page.waitForTimeout(650);
+  await click("تموم شد");
+  const heard = page.getByLabel("حرفی که بائو شنید");
+  await expect(heard).toHaveValue("سلام بائو");
+  await expect(draft).toHaveValue("اول");
+  await heard.fill("سلام عزیزم");
+  await click("بذار توی پیام");
+  await expect(draft).toHaveValue("اول سلام عزیزم");
+  await click("گفتار");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".bao-ear")).not.toBeVisible();
+  await expect(draft).toHaveValue("اول سلام عزیزم");
 });
