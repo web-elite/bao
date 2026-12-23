@@ -1,6 +1,5 @@
 import PopMenu from "./farsify/pop-menu";
 import SpecularButton from "./farsify/specular-button";
-const ChatThread = lazy(() => import("./ChatThread"));
 import { useContent } from "./Desk";
 import { useDrafts } from "./drafts";
 import { Toggle } from "./Surface";
@@ -15,6 +14,7 @@ import NotificationBell from "./farsify/notification-bell";
 import { PageTitle } from "./Surface";
 import { Install } from "./Install";
 import { lazy, Suspense } from "react";
+const ChatThread = lazy(() => import("./ChatThread"));
 const Space = lazy(() => import("./Space"));
 const Answer = lazy(() => import("./Answer"));
 import { useEffect, useRef, useState } from "react";
@@ -662,15 +662,9 @@ export default function Workspace({
           </button>
         )}
         {loading ? (
-          <div className="panel-loading">
-            <LatticeLoader
-              label={t("یک لحظه…", "One moment…")}
-              showTimer={false}
-              color="var(--accent)"
-            />
-          </div>
+          <div className="panel-loading" aria-busy="true" />
         ) : path === "/home" ? (
-          <Suspense fallback={<p>یک لحظه…</p>}>
+          <Suspense fallback={null}>
             <Space {...{ p, t, go, entries, report, refresh, save }} />
           </Suspense>
         ) : path === "/history" ? (
@@ -701,7 +695,7 @@ export default function Workspace({
             ))}
           </section>
         ) : section ? (
-          <Suspense fallback={<div className="panel-loading">…</div>}>
+          <Suspense fallback={null}>
             <Personal
               username={profile.username}
               renamed={(username) => change({ ...profile, username })}
@@ -729,7 +723,7 @@ export default function Workspace({
                 )}
               </div>
             )}
-            <Suspense fallback={<div className="panel-loading">…</div>}>
+            <Suspense fallback={null}>
               <ChatThread
                 key={"thread-" + cid}
                 scrollRef={scroller}

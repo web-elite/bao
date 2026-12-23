@@ -6,7 +6,7 @@ import "@fontsource-variable/vazirmatn";
 const Shared = lazy(() =>
   import("./Library").then((m) => ({ default: m.Shared })),
 );
-const Workspace = lazy(() => import("./Workspace"));
+type WorkspaceComponent = typeof import("./Workspace").default;
 const Admin = lazy(() => import("./Admin").then((m) => ({ default: m.Admin })));
 function useTheme(p?: Settings) {
   useEffect(() => {
@@ -54,6 +54,7 @@ export default function App() {
   return <Client />;
 }
 function Client() {
+  const [Workspace, setWorkspace] = useState<WorkspaceComponent>();
   const [profile, setProfile] = useState<Profile>();
   const [loading, load] = useState(true);
   const [register, signUp] = useState(false);
@@ -70,7 +71,10 @@ function Client() {
   useTheme(profile?.settings);
   async function init() {
     try {
-      setProfile(await api<Profile>("/me/settings"));
+      const current = await api<Profile>("/me/settings");
+      const module = await import("./Workspace");
+      setWorkspace(() => module.default);
+      setProfile(current);
     } catch (e) {
       if ((e as Error).message !== "unauthorized") fail(errorText(e, en));
     } finally {
@@ -128,7 +132,7 @@ function Client() {
         />
       </div>
     );
-  if (!profile)
+  if (!profile || !Workspace)
     return (
       <Access
         {...{ t, en, register, busy, error, identified, fail, lock }}
@@ -180,18 +184,16 @@ function Client() {
       />
     );
   return (
-    <Suspense fallback={<div className="loading">بائو …</div>}>
-      <Workspace
-        profile={profile}
-        change={setProfile}
-        logout={() => {
-          session("");
-          setProfile(undefined);
-          signUp(false);
-          fail("");
-          history.replaceState(null, "", "/");
-        }}
-      />
-    </Suspense>
+    <Workspace
+      profile={profile}
+      change={setProfile}
+      logout={() => {
+        session("");
+        setProfile(undefined);
+        signUp(false);
+        fail("");
+        history.replaceState(null, "", "/");
+      }}
+    />
   );
 }
